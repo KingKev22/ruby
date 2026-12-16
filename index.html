@@ -742,6 +742,14 @@ plan(8000);
 
 drawMenu();drawW();drawS();drawTrk();drawUvb();drawShop();drawNotes();drawAge();drawSupp();setXmas(xmas);
 const LOADED=Date.now();
+/* zelf bijwerken: kijk elke 5 minuten of er een nieuwe versie online staat */
+const VERSION='2026-12-16-b';
+async function checkUpdate(){
+  if(!/^https?:/.test(location.protocol)||location.hostname.endsWith('claude.ai'))return;
+  try{const r=await fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'});const t=await r.text();const m=t.match(/const VERSION='([^']+)'/);
+    if(m&&m[1]!==VERSION&&!(document.activeElement&&/INPUT|TEXTAREA/.test(document.activeElement.tagName)))location.reload()}catch(e){}
+}
+setInterval(checkUpdate,300000);
 setInterval(()=>{if(new Date().getHours()===3&&Date.now()-LOADED>3600000)location.reload();tick();drawSupp();drawTrk();drawUvb();drawAge()},30000);
 }
 </script>
