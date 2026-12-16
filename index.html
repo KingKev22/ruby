@@ -1,0 +1,744 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ruby terrarium</title>
+<meta name="claude:search" content="Een tabletdashboard voor een terrarium met een baardagaam. Toont klok, dag- en nachtritme, plekken voor temperatuur en luchtvochtigheid, een voermenu, een dagelijkse checklist, logboeken voor gewicht, vervelling en verzorging, een UVB-lampteller, een supplementenherinnering, boodschappenlijst en dagboek. Warm woestijnontwerp met een getekende hagedis op een steen.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Inter:wght@400;500;600&display=swap">
+<style>
+:root{color-scheme:dark;--bg:#120D0B;--card:#1C1512;--card2:#261C17;--line:#3D2C24;--ink:#F6EEE6;--mute:#CDBBAA;--amber:#F2A65A;--ruby:#E5566B;--green:#8FD19E;--blue:#7FB4E6}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,.num{font-family:Fraunces,Georgia,serif;font-weight:600;margin:0}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer;min-height:44px;border-radius:14px;border:1px solid var(--line);background:var(--card2);padding:8px 14px;font-weight:600}
+button:focus-visible,input:focus-visible{outline:3px solid var(--amber);outline-offset:2px}
+input{font-size:16px;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:8px 10px;min-height:44px;width:100%}
+main{max-width:1240px;margin:0 auto;padding:20px clamp(12px,2.5vw,28px) 28px;display:grid;gap:18px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:24px;padding:20px 22px}
+.small{font-size:13px;color:var(--mute)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+body.xmas{--bg:#0A1812;--card:#12261C;--card2:#193226;--line:#2E5442;--mute:#C7D8CB;--amber:#E9C46A;--ruby:#E04848}
+body.xmas .hero{background:#102A1E;border-color:#2E5442}body.xmas .cut{fill:#102A1E}
+body.xmas .card{border-color:#2E5442;box-shadow:inset 0 3px 0 rgba(233,196,106,.25)}
+body:not(.xmas) .xmasbits{display:none}
+#snow{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:40}
+body:not(.xmas) #snow{display:none}
+.lights{position:absolute;left:0;top:0;width:100%;height:40px;pointer-events:none}
+.lights circle{animation:tw 1.6s ease-in-out infinite alternate}
+.lights circle:nth-child(3n){animation-delay:-.5s}.lights circle:nth-child(3n+1){animation-delay:-1.1s}
+@keyframes tw{from{opacity:.35}to{opacity:1}}
+[hidden]{display:none!important}
+#vToday,#vLog{display:grid;gap:18px;min-height:0}
+.logbar{display:flex;align-items:center;gap:16px;flex-wrap:wrap}.logbar h2{font-size:30px}
+@media (min-width:800px) and (orientation:landscape){
+body.today main{height:100vh;height:100dvh;padding-top:12px;padding-bottom:12px;gap:12px;grid-template-rows:auto minmax(0,1fr);overflow:hidden}
+body.today .supp{grid-row:1}body.today #vToday{grid-row:2;grid-template-rows:minmax(130px,1fr) auto auto;gap:12px}
+body.today .hero{min-height:0;padding:14px 26px}
+body.today .hero svg.scene{height:100%;width:auto;max-width:64%}
+body.today .hero h1{font-size:46px}
+body.today .clock{font-size:22px}
+body.today .gauges,body.today .two{gap:12px}
+body.today .gauge.card{padding:12px 18px}
+body.today .ring{width:78px;height:78px;font-size:20px;border-width:8px}
+body.today .two .card{padding:14px 18px}
+body.today .two .card>p.small{display:none}
+body.today .head{margin-bottom:8px}body.today .head h2{font-size:21px}
+body.today .menu{gap:8px}body.today .menu li{padding:6px 10px}
+body.today .tasks{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+body.today .task{min-height:46px;padding:6px 10px;font-size:14px}
+body.today .bar{margin-top:10px}
+body.today .supp{padding:8px 14px}
+}
+</style>
+</head>
+<body>
+<main>
+<style>
+.supp{display:none;align-items:center;gap:14px;flex-wrap:wrap;border-radius:20px;padding:14px 18px;background:#4A2329;border:2px solid var(--ruby)}
+.supp.show{display:flex}
+.supp b{font-size:18px}
+.supp div{flex:1}
+.supp button{background:var(--ruby);border-color:var(--ruby);color:#1A1411}
+</style>
+<div class="supp" id="suppBan" role="status">
+  <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="#FFB3A8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg>
+  <div><b id="suppBanT"></b><div class="small" style="color:#F3D2CC">Over de insecten strooien. Daarna op Gegeven tikken.</div></div>
+  <button type="button" id="suppBanBtn">Gegeven ✓</button>
+</div>
+<div id="vToday">
+<style>
+.hero{position:relative;overflow:hidden;min-height:190px;border-radius:26px;background:#221812;border:1px solid var(--line);padding:24px 30px;display:flex;align-items:center}
+.hero svg.scene{position:absolute;right:0;bottom:0;width:min(680px,70%);height:auto}
+.hero .txt{position:relative;display:grid;gap:8px;max-width:440px}
+.hero h1{font-size:clamp(44px,6vw,60px);line-height:1.05;font-weight:700}
+.meta{display:flex;flex-wrap:wrap;align-items:center;gap:10px;color:var(--mute)}
+.clock{font-family:Fraunces,Georgia,serif;font-size:26px;color:var(--ink)}
+.mood{justify-self:start;display:inline-flex;gap:8px;align-items:center;padding:7px 14px;border-radius:999px;font-weight:600;background:rgba(242,166,90,.16);color:#FFD08A}
+.top-actions{position:absolute;top:14px;right:16px;display:flex;gap:8px}
+.top-actions button{background:rgba(26,20,17,.6);font-size:14px}
+body.night .sunbits{display:none}body:not(.night) .moonbits{display:none}
+body.night .eye-open{display:none}body:not(.night) .eye-closed{display:none}
+body.night .mood{background:rgba(127,180,230,.16);color:#BFD9F2}
+@media(max-width:700px){.hero{flex-direction:column;align-items:flex-start;padding-bottom:150px}.hero svg.scene{width:100%}}
+</style>
+<header class="hero">
+  <svg class="lights xmasbits" viewBox="0 0 1200 40" preserveAspectRatio="none" aria-hidden="true" id="lights"></svg>
+  <svg class="scene" viewBox="0 0 640 164" role="img" aria-label="Ruby de baardagaam op een steen">
+    <g class="sunbits"><circle cx="150" cy="54" r="58" fill="#F2A65A" opacity=".1"/><circle cx="150" cy="54" r="32" fill="#F7B76B"/>
+      <path d="M380 60c4-6-4-10 0-16s-4-10 0-16M410 56c4-6-4-10 0-16s-4-10 0-16" fill="none" stroke="#F2A65A" stroke-width="2" stroke-linecap="round" opacity=".4"/></g>
+    <g class="moonbits"><circle class="moonc" cx="150" cy="50" r="26" fill="#E9E3D6"/><circle class="cut moonc" cx="162" cy="42" r="24" fill="#221812"/>
+      <circle cx="60" cy="30" r="2" fill="#E9E3D6"/><circle cx="250" cy="22" r="1.6" fill="#E9E3D6"/><circle cx="330" cy="44" r="2" fill="#E9E3D6"/><circle cx="470" cy="26" r="1.6" fill="#E9E3D6"/><circle cx="560" cy="50" r="2" fill="#E9E3D6"/>
+      <text x="330" y="74" fill="#BFD9F2" font-family="Fraunces,Georgia,serif" font-size="18" opacity=".8">z z</text></g>
+    <path d="M0 164C80 120 170 128 250 142V164Z" fill="#3E2A21"/>
+    <g class="xmasbits">
+      <path d="M0 164C80 124 170 130 250 144V164Z" fill="#EAF2F0" opacity=".9"/>
+      <rect x="66" y="128" width="10" height="16" fill="#6B4A3A"/>
+      <path d="M71 40L100 82H86L108 110H90L116 134H26L52 110H34L56 82H42Z" fill="#2E7D4F"/>
+      <path d="M71 34l3 7 7 .5-5.5 4.5 2 7-6.5-4-6.5 4 2-7-5.5-4.5 7-.5Z" fill="#E9C46A"/>
+      <circle cx="62" cy="76" r="3.5" fill="#E04848"/><circle cx="82" cy="92" r="3.5" fill="#E9C46A"/><circle cx="56" cy="104" r="3.5" fill="#7FB4E6"/><circle cx="90" cy="118" r="3.5" fill="#E04848"/><circle cx="48" cy="126" r="3.5" fill="#E9C46A"/><circle cx="72" cy="112" r="3.5" fill="#fff"/>
+      <rect x="112" y="128" width="22" height="18" rx="2" fill="#E04848"/><path d="M123 128v18M112 136h22" stroke="#E9C46A" stroke-width="3"/>
+      <rect x="138" y="134" width="16" height="12" rx="2" fill="#7FB4E6"/><path d="M146 134v12" stroke="#fff" stroke-width="2.5"/>
+    </g>
+    <path d="M200 164C215 132 262 120 332 118 424 115 522 120 572 134 594 142 606 154 608 164Z" fill="#6B4A3A"/>
+    <path d="M232 138C262 124 300 121 340 121 420 119 500 123 548 132" fill="none" stroke="#86604C" stroke-width="4" stroke-linecap="round"/>
+    <path d="M440 92C482 92 522 100 550 112 570 120 584 132 596 146 600 152 594 155 589 149 574 132 550 122 522 115 492 109 464 110 440 112Z" fill="#E8A15C"/>
+    <path d="M478 97l3 13M506 103l2 12M532 111l1 10M556 121l-1 8" stroke="#C27A3E" stroke-width="4" stroke-linecap="round"/>
+    <path d="M318 112C312 120 306 126 296 128M428 114C434 122 442 126 454 128" fill="none" stroke="#E8A15C" stroke-width="8" stroke-linecap="round"/>
+    <path d="M296 128l-6 1M296 128l-4 5M296 128l1 5M454 128l6-1M454 128l5 4M454 128l1 5" stroke="#D18A48" stroke-width="2.5" stroke-linecap="round"/>
+    <path d="M314 86L321 76 328 85 335 75 342 84 349 74 356 83 363 74 370 83 377 74 384 83 391 75 398 84 405 76 412 85 419 78 426 87 432 82 436 92 314 92Z" fill="#C27A3E"/>
+    <ellipse cx="374" cy="102" rx="76" ry="22" fill="#E8A15C"/><ellipse cx="374" cy="116" rx="60" ry="7" fill="#F3C98B"/>
+    <ellipse cx="344" cy="96" rx="11" ry="5" fill="#D18A48"/><ellipse cx="374" cy="94" rx="12" ry="5" fill="#D18A48"/><ellipse cx="404" cy="96" rx="11" ry="5" fill="#D18A48"/>
+    <path d="M292 84L298 72 303 82 309 73 313 86Z" fill="#C27A3E"/>
+    <path d="M312 90C296 77 270 76 252 86 241 92 239 99 246 104 260 112 290 114 314 110Z" fill="#EDAA62"/>
+    <path d="M260 106L264 117 270 108 276 119 282 109 288 120 294 109 300 118 306 108 312 114 314 106Z" fill="#C27A3E"/>
+    <path d="M263 84C268 79 278 79 283 84" fill="none" stroke="#C27A3E" stroke-width="3" stroke-linecap="round"/>
+    <g class="eye-open"><circle cx="273" cy="90" r="5" fill="#2A1E19"/><circle cx="274.8" cy="88.2" r="1.7" fill="#fff"/></g>
+    <path class="eye-closed" d="M267 90c3 3 9 3 12 0" fill="none" stroke="#2A1E19" stroke-width="2.4" stroke-linecap="round"/>
+    <circle cx="250" cy="93" r="1.4" fill="#8A5530"/>
+    <path d="M247 100C258 105 272 105 284 101" fill="none" stroke="#8A5530" stroke-width="2" stroke-linecap="round"/>
+    <circle cx="284" cy="98" r="4" fill="#E5566B" opacity=".35"/>
+    <g class="xmasbits" transform="translate(2,-6)">
+      <path d="M258 82C262 58 286 46 312 54 322 58 326 66 324 72 316 64 306 64 300 70 300 76 302 80 302 82Z" fill="#E04848"/>
+      <rect x="254" y="77" width="52" height="10" rx="5" fill="#FFFFFF"/>
+      <circle cx="326" cy="74" r="6.5" fill="#FFFFFF"/>
+    </g>
+  </svg>
+  <div class="top-actions"><button id="testNight" type="button">Test nacht</button><button id="toLog" type="button">Logboek</button><button id="xm" type="button" aria-pressed="true">Kerstsfeer</button><button id="walk" type="button">Laat Ruby lopen</button><button id="fs" type="button">Volledig scherm</button></div>
+  <div class="txt">
+    <div class="meta"><span class="clock" id="clock">--:--</span><span id="date"></span></div>
+    <h1>Ruby</h1>
+    <div class="mood" id="mood">Ruby ligt lekker te zonnen</div>
+    <div class="small" id="phase"></div>
+  </div>
+</header>
+
+<style>
+.gauges{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:18px}
+.gauge{display:flex;align-items:center;gap:18px}
+.ring{flex:none;width:110px;height:110px;border-radius:50%;border:10px dashed var(--line);display:grid;place-items:center;font-family:Fraunces,Georgia,serif;font-size:28px;color:var(--mute)}
+.gauge b{display:block;font-size:16px}
+.wait{color:var(--amber);font-weight:600}
+</style>
+<section class="gauges" aria-label="Metingen">
+  <div class="card gauge"><div class="ring" id="tRing">–°</div><div><span class="small">Temperatuur · koele kant</span><b class="wait" id="tMsg">Sensor nog niet gekoppeld</b><span class="small" id="tSub">Koppelen via Logboek</span></div></div>
+  <div class="card gauge"><div class="ring" id="hRing">–%</div><div><span class="small">Luchtvochtigheid</span><b class="wait" id="hMsg">Sensor nog niet gekoppeld</b><span class="small" id="hSub">Koppelen via Logboek</span></div></div>
+  <div class="card gauge"><div class="ring" style="border-color:#5A3530">42°</div><div><span class="small">Basking-plek</span><b>Doel ±42 °C</b><span class="small">meten met IR-thermometer</span></div></div>
+</section>
+
+<style>
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,360px),1fr));gap:18px}
+.head{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:12px}
+.head h2{font-size:24px}
+.menu{display:grid;gap:10px;list-style:none;margin:0;padding:0}
+.menu li{display:flex;gap:12px;align-items:center;background:var(--card2);border-radius:16px;padding:10px 12px}
+.ico{flex:none;width:38px;height:38px;border-radius:12px;display:grid;place-items:center}
+.menu .t{font-weight:600}
+.menu .edit{display:grid;gap:6px;flex:1}
+.tasks{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.task{display:flex;align-items:center;gap:10px;text-align:left;font-size:15px;padding:10px 12px;min-height:56px}
+.task .dot{flex:none;width:26px;height:26px;border-radius:50%;border:2px solid #7A5E4E;display:grid;place-items:center}
+.task[aria-pressed=true]{background:#2F3A2C;border-color:var(--green)}
+.task[aria-pressed=true] .dot{background:var(--green);border-color:var(--green)}
+.bar{height:8px;border-radius:99px;background:var(--card2);margin-top:14px;overflow:hidden}
+.bar i{display:block;height:100%;background:var(--green);width:0;transition:width .3s}
+</style>
+<section class="two">
+  <div class="card">
+    <div class="head"><h2>Op het menu</h2><button id="editMenu" type="button">Bewerk</button></div>
+    <ul class="menu" id="menu"></ul>
+    <p class="small" style="margin:10px 0 0">Tik op Bewerk om in te vullen wat Ruby krijgt.</p>
+  </div>
+  <div class="card">
+    <div class="head"><h2>Vandaag gedaan</h2><span class="wait" id="count">0 van 6</span></div>
+    <div class="tasks" id="tasks"></div>
+    <div class="bar"><i id="bar"></i></div>
+    <p class="small" style="margin:10px 0 0">De lijst begint elke ochtend opnieuw.</p>
+  </div>
+</section>
+
+</div>
+<div id="vLog" hidden>
+<div class="logbar"><button type="button" id="toToday">← Terug naar Ruby</button><h2>Logboek van Ruby</h2></div>
+<style>
+.log{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:18px}
+.row{display:flex;gap:8px;align-items:center}
+.row input{flex:1}
+.big{font-size:34px;line-height:1.1}
+.hist{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.hist span{background:var(--card2);border-radius:999px;padding:4px 10px;font-size:13px;color:var(--mute)}
+</style>
+<section class="log">
+  <div class="card">
+    <div class="head"><h2>Gewicht</h2></div>
+    <div class="num big" id="wNow">– g</div>
+    <div class="small" id="wWhen">Nog niet gewogen</div>
+    <form class="row" id="wForm" style="margin-top:12px"><label class="small" for="wIn" style="position:absolute;left:-9999px">Gewicht in gram</label><input id="wIn" type="number" inputmode="decimal" min="1" step="0.1" placeholder="Gewicht in gram"><button type="submit">Opslaan</button></form>
+    <div class="hist" id="wHist"></div>
+  </div>
+  <div class="card">
+    <div class="head"><h2>Vervelling</h2></div>
+    <div class="num big" id="sDays">–</div>
+    <div class="small" id="sWhen">Nog geen vervelling genoteerd</div>
+    <div class="row" style="margin-top:12px"><button id="sNow" type="button">Ze vervelt vandaag</button><button id="sUndo" type="button">Ongedaan</button></div>
+  </div>
+</section>
+<style>
+.more{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:18px}
+.trk{display:grid;gap:10px}
+.trk .it{display:flex;align-items:center;gap:12px;background:var(--card2);border-radius:16px;padding:10px 12px}
+.trk .it div{flex:1}
+.trk .it b{display:block}
+.alert{color:#FFB3A8;font-weight:600}
+.ok{color:var(--green);font-weight:600}
+.uvbar{height:10px;border-radius:99px;background:var(--card2);overflow:hidden;margin:10px 0}
+.uvbar i{display:block;height:100%;width:0;background:var(--amber)}
+.grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.grid2 label,.field{display:grid;gap:4px;font-size:13px;color:var(--mute)}
+.list{list-style:none;margin:10px 0 0;padding:0;display:grid;gap:6px}
+.list li{display:flex;align-items:center;gap:10px;background:var(--card2);border-radius:12px;padding:4px 4px 4px 12px}
+.list li span{flex:1}
+.list li button{min-width:44px;padding:6px 10px;background:transparent;border:0;color:var(--mute)}
+.list time{font-size:12px;color:var(--mute);display:block}
+</style>
+<section class="more">
+  <div class="card" style="grid-column:1/-1">
+    <div class="head"><h2>Sensor koppelen (Shelly)</h2><span id="sStat" class="small"></span></div>
+    <p class="small" style="margin:0 0 10px">Haal in de Shelly-app de cloudsleutel op: Instellingen › Gebruikersinstellingen › Toegang en rechten (Authorization cloud key). Daar staan de sleutel en het serveradres. Het apparaat-ID staat bij de sensor onder Device information. Alles blijft alleen op deze tablet bewaard.</p>
+    <div class="grid2">
+      <label>Serveradres<input id="cServer" placeholder="shelly-123-eu.shelly.cloud" autocomplete="off"></label>
+      <label>Apparaat-ID<input id="cId" placeholder="Bijv. e4b0632f1a2b" autocomplete="off"></label>
+      <label style="grid-column:1/-1">Cloudsleutel (auth key)<input id="cKey" type="password" autocomplete="off"></label>
+      <label>Temperatuur min °C<input id="cTmin" type="number" step="0.5" inputmode="decimal"></label>
+      <label>Temperatuur max °C<input id="cTmax" type="number" step="0.5" inputmode="decimal"></label>
+      <label>Luchtvochtigheid min %<input id="cHmin" type="number" step="1" inputmode="numeric"></label>
+      <label>Luchtvochtigheid max %<input id="cHmax" type="number" step="1" inputmode="numeric"></label>
+    </div>
+    <div class="row" style="margin-top:12px"><button type="button" id="cTest">Opslaan en testen</button></div>
+  </div>
+  <div class="card" id="suppCard">
+    <div class="head"><h2>Supplementen</h2><span id="suppState"></span></div>
+    <div class="num big" id="suppNext">–</div>
+    <div class="small" id="suppWhen"></div>
+    <div class="row" style="margin-top:12px"><button type="button" id="suppGive">Gegeven ✓</button><button type="button" id="suppSwap">Wissel volgorde</button></div>
+    <label class="field" style="margin-top:10px">Laatst gegeven op<input type="date" id="suppLast"></label>
+    <p class="small" style="margin:10px 0 0">Om de 6 dagen, afwisselend Miner-All Outdoor en ReptiVite.</p>
+  </div>
+  <div class="card">
+    <div class="head"><h2>Bijhouden</h2></div>
+    <div class="trk" id="trk"></div>
+  </div>
+  <div class="card">
+    <div class="head"><h2>UVB-lamp</h2><span id="uvbState"></span></div>
+    <div class="num big" id="uvbAge">–</div>
+    <div class="uvbar"><i id="uvbBar"></i></div>
+    <div class="grid2">
+      <label>Geplaatst op<input type="date" id="uvbDate"></label>
+      <label>Vervangen na (maanden)<input type="number" id="uvbMonths" min="1" max="36" inputmode="numeric"></label>
+    </div>
+    <p class="small" style="margin:10px 0 0">UVB-lampen geven na verloop van tijd minder UVB, ook als ze nog branden. Houd het interval van de fabrikant aan.</p>
+  </div>
+  <div class="card">
+    <div class="head"><h2>Boodschappen</h2></div>
+    <form class="row" id="shopForm"><input id="shopIn" placeholder="Bijv. krekels, andijvie, calcium" aria-label="Nieuw item"><button type="submit">Erbij</button></form>
+    <ul class="list" id="shop"></ul>
+  </div>
+  <div class="card">
+    <div class="head"><h2>Dagboek</h2></div>
+    <form class="row" id="noteForm"><input id="noteIn" placeholder="Bijv. at goed, ligt veel in de schaduw" aria-label="Notitie"><button type="submit">Noteer</button></form>
+    <ul class="list" id="notes"></ul>
+  </div>
+  <div class="card">
+    <div class="head"><h2>Over Ruby</h2><span class="ok" id="age"></span></div>
+    <div>
+      <label class="field">Leeftijd nu (ongeveer, maanden)<input type="number" id="ageNow" min="0" max="300" step="0.5" inputmode="decimal"></label>
+    </div>
+    <p class="small" style="margin:10px 0 0">Haar leeftijd telt vanzelf verder.</p>
+  </div>
+</section>
+<p class="small" style="text-align:center;margin:0">Alles wat je hier invult blijft op deze tablet bewaard. De temperatuur en luchtvochtigheid verschijnen zodra de sensor gekoppeld is.</p>
+</div>
+<style>
+#crawler{position:fixed;left:0;top:0;width:220px;height:100px;z-index:50;pointer-events:none;display:none;filter:drop-shadow(0 10px 8px rgba(0,0,0,.45))}
+#crawler .leg,#crawler .tail,#crawler .head{transform-box:view-box}
+#crawler .leg{animation:step .45s ease-in-out infinite alternate}
+#crawler .fl{transform-origin:124px 36px}#crawler .br{transform-origin:78px 64px}
+#crawler .fr{transform-origin:124px 64px;animation-delay:-.45s}#crawler .bl{transform-origin:78px 36px;animation-delay:-.45s}
+#crawler .tail{transform-origin:70px 50px;animation:sway .9s ease-in-out infinite alternate}
+#crawler .head{transform-origin:128px 50px;animation:look 1.8s ease-in-out infinite alternate}
+@keyframes step{from{transform:rotate(-22deg)}to{transform:rotate(22deg)}}
+@keyframes sway{from{transform:rotate(-9deg)}to{transform:rotate(9deg)}}
+@keyframes look{from{transform:rotate(-5deg)}to{transform:rotate(5deg)}}
+@media(max-width:700px){#crawler{width:150px;height:68px}}
+</style>
+<svg id="crawler" viewBox="0 0 220 100" aria-hidden="true">
+  <path class="tail" d="M70 44C46 44 22 47 2 50 22 53 46 56 70 56Z" fill="#E8A15C"/>
+  <path class="leg fl" d="M124 36l14-14 8 2" fill="none" stroke="#E8A15C" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
+  <path class="leg fr" d="M124 64l14 14 8-2" fill="none" stroke="#E8A15C" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
+  <path class="leg bl" d="M78 36l-6-16 6-6" fill="none" stroke="#E8A15C" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
+  <path class="leg br" d="M78 64l-6 16 6 6" fill="none" stroke="#E8A15C" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M68 33L74 27 80 32 86 26 92 31 98 25 104 31 110 26 116 32 122 28 126 34 126 66 122 72 116 68 110 74 104 69 98 75 92 69 86 74 80 68 74 73 68 67Z" fill="#C27A3E"/>
+  <ellipse cx="98" cy="50" rx="36" ry="19" fill="#E8A15C"/>
+  <path d="M74 50h48" stroke="#D18A48" stroke-width="5" stroke-linecap="round" stroke-dasharray="7 6"/>
+  <g class="head">
+    <path d="M128 36L134 31 138 37 142 32 146 39 146 61 142 68 138 63 134 69 128 64Z" fill="#C27A3E"/>
+    <path d="M128 38C146 34 164 40 174 50 164 60 146 66 128 62Z" fill="#EDAA62"/>
+    <circle cx="154" cy="42.5" r="3" fill="#2A1E19"/><circle cx="154" cy="57.5" r="3" fill="#2A1E19"/>
+    <circle cx="155" cy="41.6" r="1" fill="#fff"/><circle cx="155" cy="56.6" r="1" fill="#fff"/>
+    <g class="xmasbits">
+      <path d="M134 40C120 42 108 48 100 56 110 56 122 58 134 60Z" fill="#E04848"/>
+      <path d="M136 38C140 44 140 56 136 62" fill="none" stroke="#fff" stroke-width="7" stroke-linecap="round"/>
+      <circle cx="99" cy="57" r="5.5" fill="#fff"/>
+    </g>
+  </g>
+</svg>
+<canvas id="snow" aria-hidden="true"></canvas>
+<style>
+#night{position:fixed;inset:0;z-index:55;display:none;overflow:hidden;background:#04070E;color:#8FA3C0;cursor:pointer}
+body.sleep #night{display:block}
+#night .stars i{position:absolute;width:3px;height:3px;border-radius:50%;background:#DCE6F5;animation:tw 3s ease-in-out infinite alternate}
+#night .moon{position:absolute;top:7%;right:9%;width:min(22vh,190px);aspect-ratio:1;border-radius:50%;background:#E9E3D6;box-shadow:0 0 60px 18px rgba(233,227,214,.16),0 0 160px 60px rgba(233,227,214,.06)}
+#night .moon b{position:absolute;border-radius:50%;background:#D6CEBD}
+#night .info{position:absolute;top:9%;left:7%;display:grid;gap:6px}
+#night .nclock{font-family:Fraunces,Georgia,serif;font-size:clamp(56px,11vh,110px);line-height:1;color:#B9C7DB}
+#night .ntitle{font-family:Fraunces,Georgia,serif;font-size:clamp(24px,4.5vh,38px);color:#9FB2CC}
+#night .scene{position:absolute;left:50%;bottom:4%;transform:translateX(-50%);width:min(1100px,92vw);height:auto;opacity:.65}
+#night .moonc,#night .sunbits,#night .lights{display:none}
+#cricket{position:absolute;z-index:2;left:0;bottom:2%;width:92px;height:58px;display:none}
+#cricket .ant{transform-box:view-box;transform-origin:58px 16px;animation:ant .6s ease-in-out infinite alternate}
+@keyframes ant{from{transform:rotate(-8deg)}to{transform:rotate(8deg)}}
+#night .moon{background:none;box-shadow:none}
+#night .moon svg{width:100%;height:100%;overflow:visible;filter:drop-shadow(0 0 26px rgba(233,227,214,.22))}
+#night .mlabel{position:absolute;top:calc(7% + min(22vh,190px) + 10px);right:calc(9% + min(22vh,190px) / 2);transform:translateX(50%);white-space:nowrap;font-size:13px;color:#6F819C}
+#night .star{position:absolute;width:140px;height:2px;background:linear-gradient(90deg,rgba(255,255,255,0),#fff);border-radius:2px;opacity:0}
+#night .fly{position:absolute;width:6px;height:6px;border-radius:50%;background:#F3E98A;box-shadow:0 0 10px 4px rgba(243,233,138,.45)}
+#night .owl{position:absolute;left:0;top:44%;width:min(260px,26vw);height:auto}
+#night .lid{transform-box:fill-box;transform-origin:center top;transform:scaleY(0);animation:blink 6s infinite}
+@keyframes blink{0%,92%,100%{transform:scaleY(0)}95%{transform:scaleY(1)}}
+#night .breath{transform-box:view-box;transform-origin:374px 124px;animation:breathe 4.5s ease-in-out infinite}
+@keyframes breathe{50%{transform:scaleY(1.07)}}
+#night .dream{transition:opacity 1.2s}
+#night .ntemp{position:absolute;left:3%;bottom:2%;font-size:14px;color:#6F819C}
+#night .ntemp.warn{color:#E9C46A;font-weight:600}
+#night .tomorrow{color:#7F93B0;margin-top:4px}
+body.deep #night>*:not(.stars){opacity:.5}
+body.deep #night .scene{opacity:.35}
+#night .hint{position:absolute;bottom:2%;right:3%;font-size:13px;color:#56657C}
+</style>
+<div id="night" aria-label="Nachtscherm, tik om het dashboard even te zien">
+  <div class="stars" id="stars"></div>
+  <div class="moon"><svg viewBox="-50 -50 100 100" aria-hidden="true" id="moonSvg"></svg></div>
+  <div class="mlabel" id="moonLabel"></div>
+  <svg class="owl" viewBox="0 0 260 140" aria-hidden="true">
+    <path d="M0 96C60 92 120 98 200 88 220 86 240 80 256 70" fill="none" stroke="#3A2A20" stroke-width="10" stroke-linecap="round"/>
+    <path d="M150 92c6-14 14-18 22-20M210 86c4-10 10-14 18-14" fill="none" stroke="#3A2A20" stroke-width="5" stroke-linecap="round"/>
+    <path d="M170 84c10 4 18 4 26-2" fill="none" stroke="#2E5A3E" stroke-width="7" stroke-linecap="round"/>
+    <g transform="translate(96 30)">
+      <path d="M8 6L14 18 4 18Z M44 6L38 18 48 18Z" fill="#6B5444"/>
+      <ellipse cx="26" cy="38" rx="24" ry="28" fill="#7A604D"/>
+      <ellipse cx="26" cy="46" rx="15" ry="18" fill="#B49A80"/>
+      <circle cx="17" cy="28" r="9" fill="#E9DCC5"/><circle cx="35" cy="28" r="9" fill="#E9DCC5"/>
+      <circle cx="17" cy="28" r="4.5" fill="#1B140F"/><circle cx="35" cy="28" r="4.5" fill="#1B140F"/>
+      <circle cx="18.5" cy="26.5" r="1.4" fill="#fff"/><circle cx="36.5" cy="26.5" r="1.4" fill="#fff"/>
+      <rect class="lid" x="8" y="19" width="18" height="18" rx="9" fill="#7A604D"/><rect class="lid" x="26" y="19" width="18" height="18" rx="9" fill="#7A604D"/>
+      <path d="M23 34L26 40 29 34Z" fill="#E9C46A"/>
+      <path d="M18 64l-2 6M22 65v6M30 65v6M34 64l2 6" stroke="#E9C46A" stroke-width="2.5" stroke-linecap="round"/>
+    </g>
+  </svg>
+  <div class="ntemp" id="nTemp"></div>
+  <div class="info">
+    <div class="nclock" id="nClock">--:--</div>
+    <div class="ntitle">Ruby slaapt, welterusten</div>
+    <div id="nInfo"></div>
+    <div class="tomorrow" id="nTomorrow"></div>
+  </div>
+  <div class="hint">Tik om het dashboard even te zien</div>
+  <svg id="cricket" viewBox="0 0 80 50" aria-hidden="true">
+    <g class="ant"><path d="M60 16C66 6 74 2 80 1M58 15C62 4 66 0 70 -2" fill="none" stroke="#D4B48A" stroke-width="1.4" stroke-linecap="round"/></g>
+    <path d="M30 30L18 14 6 38" fill="none" stroke="#94704A" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+    <ellipse cx="36" cy="28" rx="20" ry="8" fill="#B58A5A"/>
+    <path d="M20 24C30 18 44 18 52 23" fill="none" stroke="#D4B48A" stroke-width="2" stroke-linecap="round"/>
+    <circle cx="57" cy="24" r="6.5" fill="#94704A"/>
+    <circle cx="60" cy="22.5" r="1.6" fill="#E9E3D6"/>
+    <path d="M44 33l4 10M38 34l-2 10M50 31l7 9" stroke="#94704A" stroke-width="2" stroke-linecap="round"/>
+    <path d="M16 27L4 25" stroke="#94704A" stroke-width="2" stroke-linecap="round"/>
+  </svg>
+</div>
+<style>
+#suppModal{position:fixed;inset:0;z-index:60;display:none;place-items:center;padding:20px;background:rgba(8,12,10,.72)}
+#suppModal.show{display:grid}
+#suppModal .box{max-width:620px;width:100%;text-align:center;background:var(--card);border:3px solid var(--ruby);border-radius:30px;padding:34px 28px;display:grid;gap:14px;justify-items:center;animation:pop .5s ease-out}
+#suppModal h2{font-size:clamp(34px,5vw,52px);line-height:1.05}
+#suppModal .what{font-size:clamp(26px,4vw,38px);font-family:Fraunces,Georgia,serif;color:var(--amber)}
+#suppModal .bell{animation:ring 1.2s ease-in-out infinite}
+#suppModal .btns{display:flex;gap:12px;flex-wrap:wrap;justify-content:center;margin-top:6px}
+#suppModal .btns button{font-size:20px;min-height:60px;padding:10px 26px}
+#suppModal .go{background:var(--ruby);border-color:var(--ruby);color:#1A1411}
+@keyframes pop{from{transform:scale(.85);opacity:0}to{transform:scale(1);opacity:1}}
+@keyframes ring{0%,60%,100%{transform:rotate(0)}10%,30%{transform:rotate(14deg)}20%,40%{transform:rotate(-14deg)}}
+</style>
+<div id="suppModal" role="alertdialog" aria-modal="true" aria-labelledby="suppModalT">
+  <div class="box">
+    <svg class="bell" width="80" height="80" viewBox="0 0 24 24" fill="none" stroke="#E9C46A" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg>
+    <h2 id="suppModalT">Supplementendag!</h2>
+    <div>Ruby krijgt vandaag</div>
+    <div class="what" id="suppModalW"></div>
+    <div class="small">Strooi het over de insecten en tik daarna op Gegeven.</div>
+    <div class="btns"><button type="button" class="go" id="suppModalOk">Gegeven ✓</button><button type="button" id="suppModalLater">Straks (1 uur)</button></div>
+  </div>
+</div>
+</main>
+
+<script>
+{
+const DAY_START=8, DAY_END=20;
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const load=(k,d)=>{try{const v=localStorage.getItem('ruby-'+k);return v?JSON.parse(v):d}catch(e){return d}};
+const save=(k,v)=>{try{localStorage.setItem('ruby-'+k,JSON.stringify(v))}catch(e){}};
+const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
+const fmtDate=s=>{const [y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d).toLocaleDateString('nl-BE',{day:'numeric',month:'short'})};
+const daysAgo=s=>{const [y,m,d]=s.split('-').map(Number);const t=new Date();t.setHours(0,0,0,0);return Math.round((t-new Date(y,m-1,d))/864e5)};
+
+/* menu */
+const icons={bug:['#F2A65A','<ellipse cx="12" cy="13" rx="4" ry="6"/><path d="M12 7V4M8 10L4 8M16 10l4-2M8 15l-4 2M16 15l4 2"/>'],leaf:['#8FD19E','<path d="M5 19C5 10 11 5 19 5c0 8-5 14-14 14z"/><path d="M5 19l8-8"/>'],dots:['#E9DCCB','<circle cx="8" cy="9" r="1.5"/><circle cx="15" cy="7" r="1.5"/><circle cx="12" cy="13" r="1.5"/><circle cx="7" cy="16" r="1.5"/><circle cx="16" cy="15" r="1.5"/>']};
+let menu=load('menu',[{i:'bug',t:'Insecten',d:''},{i:'leaf',t:'Groente',d:''},{i:'dots',t:'Calciumpoeder',d:''}]);
+let editing=false;
+function drawMenu(){
+  $('menu').innerHTML=menu.map((m,n)=>{const [c,p]=icons[m.i];const ic='<div class="ico" style="background:'+c+'"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#1A1411" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+p+'</svg></div>';
+    return editing?'<li>'+ic+'<div class="edit"><input data-n="'+n+'" data-f="t" value="'+esc(m.t)+'" aria-label="Naam"><input data-n="'+n+'" data-f="d" value="'+esc(m.d)+'" placeholder="Wat en hoeveel" aria-label="Details"></div></li>'
+    :'<li>'+ic+'<div><div class="t">'+esc(m.t)+'</div><div class="small">'+(m.d?esc(m.d):'Nog in te vullen')+'</div></div></li>'}).join('');
+  $('editMenu').textContent=editing?'Klaar':'Bewerk';
+}
+$('menu').addEventListener('input',e=>{const el=e.target;if(el.dataset.n){menu[+el.dataset.n][el.dataset.f]=el.value;save('menu',menu)}});
+$('editMenu').addEventListener('click',()=>{editing=!editing;drawMenu()});
+
+/* tasks */
+const TASKS=[['voer1','Ochtend gevoerd'],['voer2','Middag gevoerd'],['groente','Verse groente'],['water','Gesproeid'],['poep','Poep opgeruimd'],['lamp','Lampen aan en gecheckt']];
+let done=load('done',{day:today(),v:{}});
+function drawTasks(){
+  if(done.day!==today()){done={day:today(),v:{}};save('done',done)}
+  const n=TASKS.filter(([k])=>done.v[k]).length;
+  $('tasks').innerHTML=TASKS.map(([k,l])=>'<button type="button" class="task" data-k="'+k+'" aria-pressed="'+!!done.v[k]+'"><span class="dot">'+(done.v[k]?'<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#1A1411" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg>':'')+'</span>'+l+'</button>').join('');
+  $('count').textContent=n+' van '+TASKS.length;
+  $('bar').style.width=(n/TASKS.length*100)+'%';
+  return n;
+}
+$('tasks').addEventListener('click',e=>{const b=e.target.closest('.task');if(!b)return;const k=b.dataset.k;done.v[k]=!done.v[k];save('done',done);tick()});
+
+/* weight */
+let w=load('weight',[]);
+function drawW(){
+  if(!w.length){$('wNow').textContent='– g';$('wWhen').textContent='Nog niet gewogen';$('wHist').innerHTML='';return}
+  const l=w[w.length-1];$('wNow').textContent=l.g+' g';
+  const a=daysAgo(l.d);$('wWhen').textContent='Gewogen '+(a===0?'vandaag':fmtDate(l.d));
+  $('wHist').innerHTML=w.slice(-6,-1).reverse().map(x=>'<span>'+esc(fmtDate(x.d))+': '+esc(x.g)+' g</span>').join('');
+}
+$('wForm').addEventListener('submit',e=>{e.preventDefault();const v=parseFloat($('wIn').value);if(!(v>0))return;const d=today();w=w.filter(x=>x.d!==d);w.push({d,g:Math.round(v*10)/10});save('weight',w);$('wIn').value='';drawW()});
+
+/* shed */
+let sheds=load('shed',[]);
+function drawS(){
+  if(!sheds.length){$('sDays').textContent='–';$('sWhen').textContent='Nog geen vervelling genoteerd';return}
+  const l=sheds[sheds.length-1];const a=daysAgo(l);
+  $('sDays').textContent=a===0?'Vandaag':a+(a===1?' dag':' dagen')+' geleden';
+  $('sWhen').textContent='Laatste vervelling: '+fmtDate(l)+(sheds.length>1?' · daarvoor '+fmtDate(sheds[sheds.length-2]):'');
+}
+$('sNow').addEventListener('click',()=>{const d=today();if(sheds[sheds.length-1]!==d)sheds.push(d);save('shed',sheds);drawS()});
+$('sUndo').addEventListener('click',()=>{sheds.pop();save('shed',sheds);drawS()});
+
+/* clock, day and night */
+function tick(){
+  const now=new Date(),h=now.getHours()+now.getMinutes()/60;
+  $('clock').textContent=now.toLocaleTimeString('nl-BE',{hour:'2-digit',minute:'2-digit'});
+  $('date').textContent=now.toLocaleDateString('nl-BE',{weekday:'long',day:'numeric',month:'long'});
+  const day=h>=DAY_START&&h<DAY_END&&Date.now()>testUntil;
+  document.body.classList.toggle('night',!day);
+  document.body.classList.toggle('sleep',!day&&Date.now()>peekUntil);
+  $('nClock').textContent=$('clock').textContent;
+  const left=day?DAY_END-h:(h<DAY_START?DAY_START-h:24-h+DAY_START);
+  const hh=Math.floor(left),mm=Math.round((left-hh)*60);
+  $('phase').textContent=(day?'Lampen uit over ':'Lampen aan over ')+(hh?hh+' u ':'')+mm+' min';
+  $('nInfo').textContent='Lampen aan om 08:00 · nog '+(hh?hh+' u ':'')+mm+' min';
+  document.body.classList.toggle('deep',now.getHours()<6&&!day);
+  {const nt=$('nTemp');if(lastT!=null){nt.textContent='Terrarium '+lastT.toFixed(1).replace('.',',')+' °C'+(lastH!=null?' · '+Math.round(lastH)+'%':'');nt.className='ntemp'}else nt.textContent='';
+   if(sensorWarn){nt.textContent=sensorWarn+(lastT!=null?' ('+lastT.toFixed(1).replace('.',',')+' °C)':'');nt.className='ntemp warn'}}
+  if(typeof nightExtras==='function')nightExtras();
+  const n=drawTasks();
+  const x=document.body.classList.contains('xmas');
+  $('mood').textContent=day&&sensorWarn?sensorWarn:!day?(h<DAY_START&&h>=6?'Ruby wordt bijna wakker':x?'Ruby droomt van de kerstman. Welterusten!':'Ruby slaapt lekker. Welterusten!')
+    :n===TASKS.length?(x?'Alles gedaan! Ho ho ho, Ruby ligt lekker te zonnen':'Alles gedaan! Ruby ligt lekker te zonnen')
+    :h<10?'Goedemorgen Ruby, tijd om op te warmen'
+    :x?'Fijne feestdagen! Ruby ligt lekker te zonnen':'Ruby ligt lekker te zonnen';
+}
+$('fs').addEventListener('click',()=>{try{const p=document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen();if(p&&p.catch)p.catch(()=>{})}catch(e){}});
+
+/* bijhouden */
+const TRK=[['poop','Laatste ontlasting','Gezien'],['bath','Laatste badje','Gedaan'],['clean','Grote schoonmaak','Gedaan'],['food','Voerdieren gekocht','Gekocht']];
+let trk=load('track',{});
+function drawTrk(){
+  $('trk').innerHTML=TRK.map(([k,l,b])=>{const d=trk[k];const a=d?daysAgo(d):null;
+    return '<div class="it"><div><b>'+l+'</b><span class="small">'+(d?(a===0?'Vandaag':a===1?'Gisteren':a+' dagen geleden')+' · '+fmtDate(d):'Nog niet genoteerd')+'</span></div><button type="button" data-k="'+k+'">'+b+'</button></div>'}).join('');
+}
+$('trk').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;trk[b.dataset.k]=today();save('track',trk);drawTrk()});
+
+/* UVB */
+let uvb=load('uvb',{d:'',m:12});
+if(!uvb.d){uvb.d='2026-09-01';save('uvb',uvb)}
+$('uvbDate').value=uvb.d;$('uvbMonths').value=uvb.m;
+function drawUvb(){
+  if(!uvb.d){$('uvbAge').textContent='–';$('uvbState').textContent='';$('uvbState').className='';$('uvbBar').style.width='0';return}
+  const mo=daysAgo(uvb.d)/30.44,pct=Math.min(100,mo/uvb.m*100),left=Math.ceil(uvb.m-mo);
+  $('uvbAge').textContent=(mo<1?Math.max(0,daysAgo(uvb.d))+' dagen':mo.toFixed(1).replace('.',',')+' maanden')+' oud';
+  $('uvbBar').style.width=pct+'%';$('uvbBar').style.background=pct>=100?'var(--ruby)':'var(--amber)';
+  $('uvbState').textContent=pct>=100?'Tijd voor een nieuwe':'Nog '+left+' mnd';
+  $('uvbState').className=pct>=100?'alert':'ok';
+}
+$('uvbDate').addEventListener('change',e=>{uvb.d=e.target.value;save('uvb',uvb);drawUvb()});
+$('uvbMonths').addEventListener('input',e=>{const v=parseInt(e.target.value,10);if(v>0){uvb.m=v;save('uvb',uvb);drawUvb()}});
+
+/* boodschappen */
+let shop=load('shop',[]);
+function drawShop(){$('shop').innerHTML=shop.length?shop.map((s,i)=>'<li><span>'+esc(s)+'</span><button type="button" data-i="'+i+'" aria-label="Afvinken">✓</button></li>').join(''):'<li><span class="small">Lijstje is leeg</span></li>'}
+$('shopForm').addEventListener('submit',e=>{e.preventDefault();const v=$('shopIn').value.trim();if(!v)return;shop.push(v);save('shop',shop);$('shopIn').value='';drawShop()});
+$('shop').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;shop.splice(+b.dataset.i,1);save('shop',shop);drawShop()});
+
+/* dagboek */
+let notes=load('notes',[]);
+function drawNotes(){$('notes').innerHTML=notes.length?notes.slice(0,8).map((n,i)=>'<li><span><time>'+esc(new Date(n.t).toLocaleString('nl-BE',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}))+'</time>'+esc(n.x)+'</span><button type="button" data-i="'+i+'" aria-label="Verwijder">×</button></li>').join(''):'<li><span class="small">Nog niks genoteerd</span></li>'}
+$('noteForm').addEventListener('submit',e=>{e.preventDefault();const v=$('noteIn').value.trim();if(!v)return;notes.unshift({t:Date.now(),x:v});notes=notes.slice(0,100);save('notes',notes);$('noteIn').value='';drawNotes()});
+$('notes').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;notes.splice(+b.dataset.i,1);save('notes',notes);drawNotes()});
+
+/* over Ruby */
+let info=load('info',{});
+if(info.ageM==null){info.ageM=4.5;info.ageOn='2026-12-15';save('info',info)}
+const ageNowM=()=>info.ageM+Math.max(0,daysAgo(info.ageOn))/30.44;
+$('ageNow').value=Math.round(ageNowM()*2)/2;
+$('ageNow').addEventListener('input',e=>{const v=parseFloat(e.target.value);if(v>=0){info.ageM=v;info.ageOn=today();save('info',info);drawAge()}});
+function drawAge(){
+  const m=ageNowM();
+  $('age').textContent=m<24?'± '+Math.floor(m)+'–'+(Math.floor(m)+1)+' maanden oud':'± '+Math.floor(m/12)+' jaar oud';
+}
+/* supplementen: om de 6 dagen afwisselend */
+const SUP=['Miner-All Outdoor','ReptiVite'],EVERY=6;
+let sup=load('supp2',{last:'',next:0,start:'2026-12-16'});
+const addDays=(s,n)=>{const [y,m,d]=s.split('-').map(Number);const x=new Date(y,m-1,d+n);return x.getFullYear()+'-'+String(x.getMonth()+1).padStart(2,'0')+'-'+String(x.getDate()).padStart(2,'0')};
+function drawSupp(){
+  const name=SUP[sup.next],due=sup.last?addDays(sup.last,EVERY):(sup.start||today()),wait=-daysAgo(due);
+  $('suppNext').textContent=name;
+  $('suppLast').value=sup.last;
+  $('suppWhen').textContent=sup.last?'Laatst: '+SUP[1-sup.next]+' op '+fmtDate(sup.last):'Eerste keer: '+fmtDate(sup.start||today());
+  const st=$('suppState');
+  if(wait<=0){st.textContent='Vandaag!';st.className='alert'}
+  else{st.textContent=wait===1?'Morgen':'Over '+wait+' dagen · '+fmtDate(due);st.className='ok'}
+  $('suppBan').classList.toggle('show',wait<=0);
+  $('suppBanT').textContent='Vandaag: '+name+' voor Ruby';
+  const hr=new Date().getHours(),snoozed=Date.now()<(load('snooze',0)||0);
+  $('suppModal').classList.toggle('show',wait<=0&&hr>=DAY_START&&hr<DAY_END&&!snoozed);
+  $('suppModalW').textContent=name;
+}
+const giveSupp=()=>{sup.last=today();sup.next=1-sup.next;save('supp2',sup);drawSupp()};
+$('suppGive').addEventListener('click',giveSupp);
+$('suppBanBtn').addEventListener('click',giveSupp);
+$('suppModalOk').addEventListener('click',giveSupp);
+$('suppModalLater').addEventListener('click',()=>{save('snooze',Date.now()+3600000);drawSupp()});
+$('suppSwap').addEventListener('click',()=>{sup.next=1-sup.next;save('supp2',sup);drawSupp()});
+$('suppLast').addEventListener('change',e=>{sup.last=e.target.value;save('supp2',sup);drawSupp()});
+
+/* Shelly-sensor via de Shelly Cloud */
+let cfg=load('shelly',{server:'',id:'',key:'',tmin:'',tmax:'',hmin:'',hmax:''});
+{const D={server:'https://shelly-324-eu.shelly.cloud',id:'8cbfeaa60d30'};for(const k in D)if(!cfg[k])cfg[k]=D[k];save('shelly',cfg)}
+let sensorWarn='';
+const CF={cServer:'server',cId:'id',cKey:'key',cTmin:'tmin',cTmax:'tmax',cHmin:'hmin',cHmax:'hmax'};
+for(const [el,k] of Object.entries(CF)){$(el).value=cfg[k]||'';$(el).addEventListener('change',e=>{cfg[k]=e.target.value.trim();save('shelly',cfg)})}
+const num=v=>v===''||v==null?null:parseFloat(String(v).replace(',','.'));
+function ringSet(el,txt,pct,color){el.textContent=txt;el.style.border='none';el.style.color='var(--ink)';el.style.background='radial-gradient(var(--card) 57%,transparent 58%),conic-gradient('+color+' '+Math.max(2,Math.min(100,pct))+'%,var(--card2) 0)'}
+function judge(v,mn,mx,ok,lo,hi){mn=num(mn);mx=num(mx);if(mn==null||mx==null)return['Stel je grenzen in (Logboek)','var(--amber)',0];if(v<mn)return[lo,'#7FB4E6',-1];if(v>mx)return[hi,'#FF8A8A',1];return[ok,'var(--green)',0]}
+let lastT=null,lastH=null;
+function showSensor(t,h,when){
+  lastT=t;lastH=h;
+  sensorWarn='';
+  if(t!=null){const [m,c,d]=judge(t,cfg.tmin,cfg.tmax,'Prima temperatuur! Ze geniet ervan','Te koud, check de lamp','Te warm, check de lamp');
+    ringSet($('tRing'),t.toFixed(1).replace('.',',')+'°',(t-15)/25*100,c==='var(--green)'?'var(--amber)':c);$('tMsg').textContent=m;$('tMsg').style.color=c;$('tMsg').className='';
+    if(d<0)sensorWarn='Brrr, het is te fris voor Ruby';if(d>0)sensorWarn='Oei, het wordt te warm voor Ruby'}
+  if(h!=null){const [m,c,d]=judge(h,cfg.hmin,cfg.hmax,'Lekker droog, precies goed!','Erg droog','Te vochtig, lucht beter');
+    ringSet($('hRing'),Math.round(h)+'%',h,c==='var(--green)'?'#7FB4E6':c);$('hMsg').textContent=m;$('hMsg').style.color=c;$('hMsg').className='';
+    if(d&&!sensorWarn)sensorWarn=d>0?'Het is te vochtig in het terrarium':'Het is erg droog in het terrarium'}
+  const w=when?new Date(when*1000):new Date();const sub='Gemeten '+w.toLocaleTimeString('nl-BE',{hour:'2-digit',minute:'2-digit'});
+  $('tSub').textContent=sub;$('hSub').textContent=sub;
+}
+async function pull(manual){
+  if(!cfg.server||!cfg.id||!cfg.key){$('sStat').textContent='Nog niet ingevuld';return}
+  let base=cfg.server.replace(/\/+$/,'');if(!/^https?:\/\//.test(base))base='https://'+base;
+  try{
+    const r=await fetch(base+'/device/status',{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:'id='+encodeURIComponent(cfg.id)+'&auth_key='+encodeURIComponent(cfg.key)});
+    const j=await r.json();
+    if(!j.isok)throw new Error(typeof j.errors==='object'?Object.keys(j.errors).join(', '):'onbekende fout');
+    const ds=j.data.device_status||{};
+    const t=ds['temperature:0']?.tC??ds.tmp?.tC??null,h=ds['humidity:0']?.rh??ds.hum?.value??null;
+    if(t==null&&h==null)throw new Error('geen meting gevonden');
+    showSensor(t,h,ds.sys?.unixtime||ds.unixtime);
+    $('sStat').textContent='Verbonden';$('sStat').className='ok';
+  }catch(e){
+    $('sStat').textContent='Geen verbinding: '+(e.message||e);$('sStat').className='alert';
+    if(manual){$('tMsg').textContent='Kon sensor niet bereiken';$('hMsg').textContent='Kon sensor niet bereiken'}
+  }
+  tick();
+}
+$('cTest').addEventListener('click',()=>{for(const [el,k] of Object.entries(CF))cfg[k]=$(el).value.trim();save('shelly',cfg);pull(true)});
+pull();setInterval(pull,60000);
+
+/* nachtscherm */
+let peekUntil=0,testUntil=0;
+$('testNight').addEventListener('click',()=>{testUntil=Date.now()+10000;peekUntil=0;tick();setTimeout(tick,10100);setTimeout(hop,1200)});
+/* krekeltje dat 's nachts voorbij huppelt */
+let hopping=false;
+function hop(){
+  if(hopping||!document.body.classList.contains('sleep')||matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+  hopping=true;
+  const c=$('cricket'),W=innerWidth,ltr=Math.random()<.5,n=7,f=ltr?1:-1;
+  const xs=Array.from({length:n+1},(_,i)=>ltr?-80+(W+160)*i/n:W+80-(W+160)*i/n);
+  const fr=[],T=n*2;
+  xs.forEach((x,i)=>{
+    if(i===n){fr.push({offset:1,transform:'translate('+x+'px,0) scaleX('+f+')'});return}
+    const a=i*2/T,b=(i*2+1)/T,mid=(a+b)/2,nx=xs[i+1];
+    fr.push({offset:a,transform:'translate('+x+'px,0) scaleX('+f+')'});
+    fr.push({offset:mid,transform:'translate('+((x+nx)/2)+'px,-'+(30+Math.random()*25)+'px) scaleX('+f+')'});
+    fr.push({offset:b,transform:'translate('+nx+'px,0) scaleX('+f+')'});
+  });
+  c.style.display='block';
+  const an=c.animate(fr,{duration:9000,easing:'ease-in-out'});
+  const end=()=>{c.style.display='none';hopping=false};an.onfinish=end;an.oncancel=end;
+}
+function planHop(ms){setTimeout(()=>{if(!document.hidden)hop();planHop((45+Math.random()*75)*1000)},ms)}
+planHop(20000);
+$('stars').innerHTML=Array.from({length:90},()=>'<i style="left:'+(Math.random()*100).toFixed(1)+'%;top:'+(Math.random()*70).toFixed(1)+'%;animation-delay:-'+(Math.random()*3).toFixed(2)+'s;opacity:'+(.3+Math.random()*.7).toFixed(2)+'"></i>').join('');
+{const sc=document.querySelector('.hero svg.scene').cloneNode(true);sc.removeAttribute('role');sc.setAttribute('aria-hidden','true');sc.style.overflow='visible';
+ sc.querySelectorAll('ellipse[cx="374"],ellipse[cx="344"],ellipse[cx="404"],path[d^="M314 86"]').forEach(e=>e.classList.add('breath'));
+ const NS='http://www.w3.org/2000/svg',g=document.createElementNS(NS,'g');g.setAttribute('class','dream');
+ g.innerHTML='<circle cx="296" cy="66" r="3" fill="#C9D4E6" opacity=".7"/><circle cx="286" cy="52" r="5" fill="#C9D4E6" opacity=".75"/>'+
+  '<path d="M222 34c-10 0-14-12-4-16-2-12 14-18 20-8 6-12 26-8 24 4 12 0 14 16 2 18 2 10-12 14-18 6-6 8-20 6-22-2-2 2-2-2-2-2Z" fill="#DCE4F0" opacity=".9"/>'+
+  '<g id="dreamIcon" transform="translate(240 20)"></g>';
+ sc.appendChild(g);$('night').appendChild(sc)}
+/* droomwolkje: wat droomt Ruby? */
+const DREAMS=[
+ '<ellipse cx="0" cy="2" rx="9" ry="4" fill="#B58A5A"/><circle cx="9" cy="0" r="3" fill="#94704A"/><path d="M-2 0L-8 -7-14 5M10-2c3-5 6-7 9-8" fill="none" stroke="#94704A" stroke-width="1.6" stroke-linecap="round"/>',
+ '<path d="M-10 6C-10-4-2-10 10-10 10 0 4 8-10 6Z" fill="#6FBF73"/><path d="M-10 6L4-4" stroke="#3E8E4A" stroke-width="1.5"/>',
+ '<circle r="7" fill="#F2A65A"/><path d="M0-12v3M0 9v3M-12 0h3M9 0h3M-8.5-8.5l2 2M6.5 6.5l2 2M-8.5 8.5l2-2M6.5-6.5l2-2" stroke="#F2A65A" stroke-width="1.8" stroke-linecap="round"/>',
+ '<path d="M0 8C-8 2-11-3-8-7-5-10-1-8 0-5 1-8 5-10 8-7 11-3 8 2 0 8Z" fill="#E04848"/>'
+];
+let dreamI=0;
+function nextDream(){const el=document.querySelector('#night #dreamIcon');if(!el)return;el.innerHTML=DREAMS[dreamI++%DREAMS.length]}
+nextDream();setInterval(nextDream,7000);
+
+/* echte maanstand */
+function drawMoon(){
+  const syn=29.530588853,ref=Date.UTC(2000,0,6,18,14);
+  const p=(((Date.now()-ref)/864e5)%syn+syn)%syn/syn;
+  const k=(1-Math.cos(2*Math.PI*p))/2,r=46,rx=Math.abs(Math.cos(2*Math.PI*p))*r,waxing=p<.5;
+  const side=waxing?1:0,term=(k<.5)===waxing?0:1;
+  const lit='M0 '+(-r)+' A'+r+' '+r+' 0 0 '+side+' 0 '+r+' A'+rx.toFixed(2)+' '+r+' 0 0 '+term+' 0 '+(-r)+'Z';
+  $('moonSvg').innerHTML='<defs><clipPath id="mc"><path d="'+lit+'"/></clipPath></defs><circle r="'+r+'" fill="#1A2233"/>'+
+   '<g clip-path="url(#mc)"><circle r="'+r+'" fill="#E9E3D6"/><circle cx="-8" cy="-14" r="10" fill="#D6CEBD"/><circle cx="14" cy="10" r="7" fill="#D6CEBD"/><circle cx="-14" cy="16" r="5" fill="#D6CEBD"/></g>';
+  const names=p<.03||p>.97?'Nieuwe maan':p<.22?'Wassende sikkel':p<.28?'Eerste kwartier':p<.47?'Wassende maan':p<.53?'Volle maan':p<.72?'Afnemende maan':p<.78?'Laatste kwartier':'Afnemende sikkel';
+  $('moonLabel').textContent=names+' · '+Math.round(k*100)+'% verlicht';
+}
+drawMoon();setInterval(drawMoon,3600000);
+
+/* vallende sterren en glimwormpjes */
+const still2=()=>matchMedia('(prefers-reduced-motion: reduce)').matches;
+function shootingStar(){
+  if(document.body.classList.contains('sleep')&&!still2()){
+    const st=document.createElement('div');st.className='star';$('night').appendChild(st);
+    const x=20+Math.random()*60,y=5+Math.random()*30;st.style.left=x+'%';st.style.top=y+'%';
+    st.animate([{opacity:0,transform:'rotate(18deg) translateX(0)'},{opacity:1,offset:.2},{opacity:0,transform:'rotate(18deg) translateX(260px)'}],{duration:1300,easing:'ease-out'}).onfinish=()=>st.remove();
+  }
+  setTimeout(shootingStar,(15+Math.random()*35)*1000);
+}
+setTimeout(shootingStar,4000);
+for(let i=0;i<9;i++){const f=document.createElement('div');f.className='fly';f.style.left=(5+Math.random()*85)+'%';f.style.top=(45+Math.random()*45)+'%';$('night').appendChild(f);
+  if(!still2())f.animate([{transform:'translate(0,0)',opacity:.15},{transform:'translate('+(Math.random()*80-40)+'px,'+(Math.random()*-60)+'px)',opacity:.9},{transform:'translate('+(Math.random()*80-40)+'px,'+(Math.random()*40-20)+'px)',opacity:.2}],{duration:7000+Math.random()*6000,iterations:Infinity,direction:'alternate',easing:'ease-in-out',delay:-Math.random()*8000})}
+
+/* vooruitblik op morgen */
+function nightExtras(){
+  const tm=addDays(today(),1),due=sup.last?addDays(sup.last,EVERY):(sup.start||today());
+  const next=new Date().getHours()<DAY_START?today():tm;
+  $('nTomorrow').textContent=(due<=next?(next===today()?'Vandaag':'Morgen')+': supplementdag, '+SUP[sup.next]:(next===today()?'Straks':'Morgen')+': lampen aan om 08:00');
+}
+$('night').addEventListener('click',()=>{peekUntil=Date.now()+60000;tick();setTimeout(tick,60500)});
+
+/* schermen: Vandaag en Logboek */
+function view(v){const log=v==='log';$('vToday').hidden=log;$('vLog').hidden=!log;document.body.classList.toggle('today',!log);scrollTo(0,0)}
+$('toLog').addEventListener('click',()=>view('log'));
+$('toToday').addEventListener('click',()=>view('today'));
+view('today');
+
+/* kerstsfeer */
+const COLORS=['#E04848','#E9C46A','#7FD69A','#7FB4E6','#F2A65A'];
+$('lights').innerHTML='<path d="'+Array.from({length:13},(_,i)=>(i?'Q':'M')+(i?(i*100-50)+' 30 ':'')+(i*100)+' 8').join(' ')+'" fill="none" stroke="#0B1A13" stroke-width="2"/>'+Array.from({length:24},(_,i)=>{const xx=25+i*50;return '<circle cx="'+xx+'" cy="'+(i%2?24:16)+'" r="5" fill="'+COLORS[i%5]+'"/>'}).join('');
+let xmas=load('xmas',true);
+const snow=$('snow'),ctx=snow.getContext('2d');let flakes=[],snowOn=false;
+function sizeSnow(){snow.width=innerWidth;snow.height=innerHeight;flakes=Array.from({length:Math.round(innerWidth/18)},()=>({x:Math.random()*innerWidth,y:Math.random()*innerHeight,r:1+Math.random()*2.6,s:.3+Math.random()*.8,w:Math.random()*6}))}
+function snowFrame(){
+  if(!snowOn)return;
+  ctx.clearRect(0,0,snow.width,snow.height);ctx.fillStyle='rgba(255,255,255,.8)';
+  for(const f of flakes){f.y+=f.s;f.w+=.01;f.x+=Math.sin(f.w)*.4;if(f.y>snow.height+5){f.y=-5;f.x=Math.random()*snow.width}ctx.beginPath();ctx.arc(f.x,f.y,f.r,0,7);ctx.fill()}
+  requestAnimationFrame(snowFrame);
+}
+function setXmas(v){
+  xmas=v;save('xmas',v);document.body.classList.toggle('xmas',v);$('xm').setAttribute('aria-pressed',String(v));
+  const run=v&&!matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if(run&&!snowOn){snowOn=true;sizeSnow();snowFrame()}else if(!run){snowOn=false;ctx.clearRect(0,0,snow.width,snow.height)}
+  tick();
+}
+addEventListener('resize',()=>{if(snowOn)sizeSnow()});
+$('xm').addEventListener('click',()=>setXmas(!xmas));
+
+/* Ruby kruipt af en toe over het scherm */
+const crawler=$('crawler');
+const still=matchMedia('(prefers-reduced-motion: reduce)');
+let walking=false;
+function crawl(){
+  if(walking||still.matches)return;
+  walking=true;
+  const W=innerWidth,H=innerHeight,cw=crawler.getBoundingClientRect().width||220;
+  crawler.style.display='block';
+  const ltr=Math.random()<.5,from=ltr?-cw-20:W+20,to=ltr?W+20:-cw-20,f=ltr?1:-1;
+  const y0=H*(.2+Math.random()*.55),fr=[];
+  for(let i=0;i<=10;i++){const t=i/10;fr.push({offset:t,transform:'translate('+(from+(to-from)*t)+'px,'+(y0+Math.sin(t*Math.PI*3)*24)+'px) scaleX('+f+') rotate('+(Math.cos(t*Math.PI*3)*8)+'deg)'})}
+  const a=crawler.animate(fr,{duration:(W+cw)/110*1000,easing:'linear'});
+  const end=()=>{crawler.style.display='none';walking=false};
+  a.onfinish=end;a.oncancel=end;
+}
+function plan(ms){setTimeout(()=>{if(!document.hidden&&!document.body.classList.contains('night'))crawl();plan((3+Math.random()*5)*60000)},ms)}
+$('walk').addEventListener('click',crawl);
+plan(8000);
+
+drawMenu();drawW();drawS();drawTrk();drawUvb();drawShop();drawNotes();drawAge();drawSupp();setXmas(xmas);
+const LOADED=Date.now();
+setInterval(()=>{if(new Date().getHours()===3&&Date.now()-LOADED>3600000)location.reload();tick();drawSupp();drawTrk();drawUvb();drawAge()},30000);
+}
+</script>
+</body>
+</html>
