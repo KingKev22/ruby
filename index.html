@@ -230,8 +230,10 @@ body.night .mood{background:rgba(127,180,230,.16);color:#BFD9F2}
       <label>Serveradres<input id="cServer" placeholder="shelly-123-eu.shelly.cloud" autocomplete="off"></label>
       <label>Apparaat-ID<input id="cId" placeholder="Bijv. e4b0632f1a2b" autocomplete="off"></label>
       <label style="grid-column:1/-1">Cloudsleutel (auth key)<input id="cKey" type="password" autocomplete="off"></label>
-      <label>Temperatuur min °C<input id="cTmin" type="number" step="0.5" inputmode="decimal"></label>
-      <label>Temperatuur max °C<input id="cTmax" type="number" step="0.5" inputmode="decimal"></label>
+      <label>Overdag: temperatuur min °C<input id="cTmin" type="number" step="0.5" inputmode="decimal"></label>
+      <label>Overdag: temperatuur max °C<input id="cTmax" type="number" step="0.5" inputmode="decimal"></label>
+      <label>Nacht: temperatuur min °C<input id="cNTmin" type="number" step="0.5" inputmode="decimal"></label>
+      <label>Nacht: temperatuur max °C<input id="cNTmax" type="number" step="0.5" inputmode="decimal"></label>
       <label>Luchtvochtigheid min %<input id="cHmin" type="number" step="1" inputmode="numeric"></label>
       <label>Luchtvochtigheid max %<input id="cHmax" type="number" step="1" inputmode="numeric"></label>
     </div>
@@ -567,10 +569,10 @@ $('suppSwap').addEventListener('click',()=>{sup.next=1-sup.next;save('supp2',sup
 $('suppLast').addEventListener('change',e=>{sup.last=e.target.value;save('supp2',sup);drawSupp()});
 
 /* Shelly-sensor via de Shelly Cloud */
-let cfg=load('shelly',{server:'',id:'',key:'',tmin:'',tmax:'',hmin:'',hmax:''});
+let cfg=load('shelly',{server:'',id:'',key:'',tmin:'',tmax:'',hmin:'',hmax:'',ntmin:'',ntmax:''});
 {const D={server:'https://shelly-324-eu.shelly.cloud',id:'8cbfeaa60d30'};for(const k in D)if(!cfg[k])cfg[k]=D[k];save('shelly',cfg)}
 let sensorWarn='';
-const CF={cServer:'server',cId:'id',cKey:'key',cTmin:'tmin',cTmax:'tmax',cHmin:'hmin',cHmax:'hmax'};
+const CF={cServer:'server',cId:'id',cKey:'key',cTmin:'tmin',cTmax:'tmax',cHmin:'hmin',cHmax:'hmax',cNTmin:'ntmin',cNTmax:'ntmax'};
 for(const [el,k] of Object.entries(CF)){$(el).value=cfg[k]||'';$(el).addEventListener('change',e=>{cfg[k]=e.target.value.trim();save('shelly',cfg)})}
 const num=v=>v===''||v==null?null:parseFloat(String(v).replace(',','.'));
 function ringSet(el,txt,pct,color){el.textContent=txt;el.style.border='none';el.style.color='var(--ink)';el.style.background='radial-gradient(var(--card) 57%,transparent 58%),conic-gradient('+color+' '+Math.max(2,Math.min(100,pct))+'%,var(--card2) 0)'}
@@ -579,7 +581,10 @@ let lastT=null,lastH=null;
 function showSensor(t,h,when){
   lastT=t;lastH=h;
   sensorWarn='';
-  if(t!=null){const [m,c,d]=judge(t,cfg.tmin,cfg.tmax,'Prima temperatuur! Ze geniet ervan','Te koud, check de lamp','Te warm, check de lamp');
+  const hr=new Date().getHours(),isDay=hr>=DAY_START&&hr<DAY_END&&Date.now()>(typeof testUntil==='number'?testUntil:0);
+  if(t!=null){const [m,c,d]=isDay?judge(t,cfg.tmin,cfg.tmax,'Prima temperatuur! Ze geniet ervan','Te koud, check de lamp','Te warm, check de lamp')
+      :(num(cfg.ntmin)==null&&num(cfg.ntmax)==null?['Nacht: lampen uit, het koelt af','#9FB2CC',0]
+      :judge(t,cfg.ntmin==''?-99:cfg.ntmin,cfg.ntmax==''?99:cfg.ntmax,'Lekker koel, prima voor de nacht','Te koud voor de nacht','Te warm voor de nacht'));
     ringSet($('tRing'),t.toFixed(1).replace('.',',')+'°',(t-15)/25*100,c==='var(--green)'?'var(--amber)':c);$('tMsg').textContent=m;$('tMsg').style.color=c;$('tMsg').className='';
     if(d<0)sensorWarn='Brrr, het is te fris voor Ruby';if(d>0)sensorWarn='Oei, het wordt te warm voor Ruby'}
   if(h!=null){const [m,c,d]=judge(h,cfg.hmin,cfg.hmax,'Lekker droog, precies goed!','Erg droog','Te vochtig, lucht beter');
