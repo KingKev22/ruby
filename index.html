@@ -79,6 +79,7 @@ body.today .supp{padding:8px 14px}
 .top-actions{position:absolute;top:14px;right:16px;display:flex;gap:8px}
 .top-actions button{background:rgba(26,20,17,.6);font-size:14px}
 body.night .sunbits{display:none}body:not(.night) .moonbits{display:none}
+*{-webkit-tap-highlight-color:transparent}body{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}input,textarea{-webkit-user-select:text;user-select:text}.hero .rhit:focus,.hero svg:focus,svg *:focus{outline:none}
 .hero .rhit{cursor:pointer;pointer-events:all}.hero .rhead,.hero .rarm{transform-box:view-box}.hero .rarm{transform-origin:318px 112px}.hero .rhead{transform-origin:300px 110px}
 body.night .eye-open{display:none}body:not(.night) .eye-closed{display:none}
 body.night .mood{background:rgba(127,180,230,.16);color:#BFD9F2}
@@ -129,7 +130,7 @@ body.night .mood{background:rgba(127,180,230,.16);color:#BFD9F2}
     </g>
     <g class="rarm"><path d="M318 112C312 120 306 126 296 128" fill="none" stroke="#A86A34" stroke-width="11" stroke-linecap="round"/><path d="M318 112C312 120 306 126 296 128" fill="none" stroke="#F0B070" stroke-width="7" stroke-linecap="round"/><path d="M296 128l-6 1M296 128l-4 5M296 128l1 5" stroke="#D18A48" stroke-width="2.5" stroke-linecap="round"/></g>
     <text class="rsay" x="200" y="46" fill="#FFE2A8" font-family="Fraunces,Georgia,serif" font-size="20" font-weight="700" opacity="0"></text>
-    <rect class="rhit" x="236" y="56" width="372" height="90" fill="transparent" tabindex="0" role="button" aria-label="Tik op Ruby"/>
+    <rect class="rhit" x="236" y="56" width="372" height="90" fill="transparent" role="button" aria-label="Tik op Ruby"/>
   </svg>
   <div class="top-actions"><button id="testNight" type="button">Test nacht</button><button id="toLog" type="button">Logboek</button><button id="xm" type="button" aria-pressed="true">Kerstsfeer</button><button id="walk" type="button">Laat Ruby lopen</button><button id="fs" type="button">Volledig scherm</button></div>
   <div class="txt">
@@ -768,7 +769,7 @@ plan(8000);
 drawMenu();drawW();drawS();drawTrk();drawUvb();drawShop();drawNotes();drawAge();drawSupp();setXmas(xmas);
 const LOADED=Date.now();
 /* zelf bijwerken: kijk elke 5 minuten of er een nieuwe versie online staat */
-const VERSION='2026-12-17-a';
+const VERSION='2026-12-17-b';
 async function checkUpdate(){
   if(!/^https?:/.test(location.protocol)||location.hostname.endsWith('claude.ai'))return;
   try{const r=await fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'});const t=await r.text();const m=t.match(/const VERSION='([^']+)'/);
