@@ -79,6 +79,7 @@ body.today .supp{padding:8px 14px}
 .top-actions{position:absolute;top:14px;right:16px;display:flex;gap:8px}
 .top-actions button{background:rgba(26,20,17,.6);font-size:14px}
 body.night .sunbits{display:none}body:not(.night) .moonbits{display:none}
+.hero .rhit{cursor:pointer;pointer-events:all}.hero .rhead,.hero .rarm{transform-box:view-box}.hero .rarm{transform-origin:318px 112px}.hero .rhead{transform-origin:300px 110px}
 body.night .eye-open{display:none}body:not(.night) .eye-closed{display:none}
 body.night .mood{background:rgba(127,180,230,.16);color:#BFD9F2}
 @media(max-width:700px){.hero{flex-direction:column;align-items:flex-start;padding-bottom:150px}.hero svg.scene{width:100%}}
@@ -105,11 +106,12 @@ body.night .mood{background:rgba(127,180,230,.16);color:#BFD9F2}
     <path d="M232 138C262 124 300 121 340 121 420 119 500 123 548 132" fill="none" stroke="#86604C" stroke-width="4" stroke-linecap="round"/>
     <path d="M440 92C482 92 522 100 550 112 570 120 584 132 596 146 600 152 594 155 589 149 574 132 550 122 522 115 492 109 464 110 440 112Z" fill="#E8A15C"/>
     <path d="M478 97l3 13M506 103l2 12M532 111l1 10M556 121l-1 8" stroke="#C27A3E" stroke-width="4" stroke-linecap="round"/>
-    <path d="M318 112C312 120 306 126 296 128M428 114C434 122 442 126 454 128" fill="none" stroke="#E8A15C" stroke-width="8" stroke-linecap="round"/>
-    <path d="M296 128l-6 1M296 128l-4 5M296 128l1 5M454 128l6-1M454 128l5 4M454 128l1 5" stroke="#D18A48" stroke-width="2.5" stroke-linecap="round"/>
+    <path d="M428 114C434 122 442 126 454 128" fill="none" stroke="#E8A15C" stroke-width="8" stroke-linecap="round"/>
+    <path d="M454 128l6-1M454 128l5 4M454 128l1 5" stroke="#D18A48" stroke-width="2.5" stroke-linecap="round"/>
     <path d="M314 86L321 76 328 85 335 75 342 84 349 74 356 83 363 74 370 83 377 74 384 83 391 75 398 84 405 76 412 85 419 78 426 87 432 82 436 92 314 92Z" fill="#C27A3E"/>
     <ellipse cx="374" cy="102" rx="76" ry="22" fill="#E8A15C"/><ellipse cx="374" cy="116" rx="60" ry="7" fill="#F3C98B"/>
     <ellipse cx="344" cy="96" rx="11" ry="5" fill="#D18A48"/><ellipse cx="374" cy="94" rx="12" ry="5" fill="#D18A48"/><ellipse cx="404" cy="96" rx="11" ry="5" fill="#D18A48"/>
+    <g class="rhead">
     <path d="M292 84L298 72 303 82 309 73 313 86Z" fill="#C27A3E"/>
     <path d="M312 90C296 77 270 76 252 86 241 92 239 99 246 104 260 112 290 114 314 110Z" fill="#EDAA62"/>
     <path d="M260 106L264 117 270 108 276 119 282 109 288 120 294 109 300 118 306 108 312 114 314 106Z" fill="#C27A3E"/>
@@ -124,6 +126,10 @@ body.night .mood{background:rgba(127,180,230,.16);color:#BFD9F2}
       <rect x="254" y="77" width="52" height="10" rx="5" fill="#FFFFFF"/>
       <circle cx="326" cy="74" r="6.5" fill="#FFFFFF"/>
     </g>
+    </g>
+    <g class="rarm"><path d="M318 112C312 120 306 126 296 128" fill="none" stroke="#A86A34" stroke-width="11" stroke-linecap="round"/><path d="M318 112C312 120 306 126 296 128" fill="none" stroke="#F0B070" stroke-width="7" stroke-linecap="round"/><path d="M296 128l-6 1M296 128l-4 5M296 128l1 5" stroke="#D18A48" stroke-width="2.5" stroke-linecap="round"/></g>
+    <text class="rsay" x="200" y="46" fill="#FFE2A8" font-family="Fraunces,Georgia,serif" font-size="20" font-weight="700" opacity="0"></text>
+    <rect class="rhit" x="236" y="56" width="372" height="90" fill="transparent" tabindex="0" role="button" aria-label="Tik op Ruby"/>
   </svg>
   <div class="top-actions"><button id="testNight" type="button">Test nacht</button><button id="toLog" type="button">Logboek</button><button id="xm" type="button" aria-pressed="true">Kerstsfeer</button><button id="walk" type="button">Laat Ruby lopen</button><button id="fs" type="button">Volledig scherm</button></div>
   <div class="txt">
@@ -471,6 +477,7 @@ $('sNow').addEventListener('click',()=>{const d=today();if(sheds[sheds.length-1]
 $('sUndo').addEventListener('click',()=>{sheds.pop();save('shed',sheds);drawS()});
 
 /* clock, day and night */
+var moodHoldUntil=0;
 function tick(){
   const now=new Date(),h=now.getHours()+now.getMinutes()/60;
   $('clock').textContent=now.toLocaleTimeString('nl-BE',{hour:'2-digit',minute:'2-digit'});
@@ -489,7 +496,7 @@ function tick(){
   if(typeof nightExtras==='function')nightExtras();
   const n=drawTasks();
   const x=document.body.classList.contains('xmas');
-  $('mood').textContent=day&&sensorWarn?sensorWarn:!day?(h<DAY_START&&h>=6?'Ruby wordt bijna wakker':x?'Ruby droomt van de kerstman. Welterusten!':'Ruby slaapt lekker. Welterusten!')
+  if(Date.now()>=moodHoldUntil)$('mood').textContent=day&&sensorWarn?sensorWarn:!day?(h<DAY_START&&h>=6?'Ruby wordt bijna wakker':x?'Ruby droomt van de kerstman. Welterusten!':'Ruby slaapt lekker. Welterusten!')
     :n===TASKS.length?(x?'Alles gedaan! Ho ho ho, Ruby ligt lekker te zonnen':'Alles gedaan! Ruby ligt lekker te zonnen')
     :h<10?'Goedemorgen Ruby, tijd om op te warmen'
     :x?'Fijne feestdagen! Ruby ligt lekker te zonnen':'Ruby ligt lekker te zonnen';
@@ -613,6 +620,24 @@ async function pull(manual){
 }
 $('cTest').addEventListener('click',()=>{for(const [el,k] of Object.entries(CF))cfg[k]=$(el).value.trim();save('shelly',cfg);pull(true)});
 pull();setInterval(pull,60000);
+
+/* tik op Ruby: koppenknik of zwaaien */
+let rubyBusy=false;
+function rubyTap(){
+  if(rubyBusy||document.body.classList.contains('night'))return;
+  rubyBusy=true;
+  const sc=document.querySelector('.hero svg.scene'),head=sc.querySelector('.rhead'),arm=sc.querySelector('.rarm'),say=sc.querySelector('.rsay');
+  const bob=Math.random()<.5,dur=bob?1600:2400;
+  if(bob)head.animate([0,-8,0,-8,0,-8,0,-8,0].map(y=>({transform:'translateY('+y+'px)'})),{duration:dur,easing:'ease-in-out'});
+  else arm.animate([0,70,40,70,40,70,40,0].map(a=>({transform:'rotate('+a+'deg)'})),{duration:dur,easing:'ease-in-out'});
+  say.textContent=bob?'Ik ben de baas!':'Hoi!';
+  say.animate([{opacity:0},{opacity:1,offset:.15},{opacity:1,offset:.8},{opacity:0}],{duration:dur+600});
+  $('mood').textContent=bob?'Ruby knikt met haar kop: zo laten baardagamen zien wie de baas is':'Ruby zwaait met haar pootje: zo zeggen baardagamen vriendelijk hallo';
+  moodHoldUntil=Date.now()+7000;
+  setTimeout(()=>{rubyBusy=false},dur+700);
+  setTimeout(tick,7100);
+}
+{const hit=document.querySelector('.hero .rhit');hit.addEventListener('click',rubyTap);hit.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();rubyTap()}})}
 
 /* nachtscherm */
 let peekUntil=0,testUntil=0;
@@ -743,7 +768,7 @@ plan(8000);
 drawMenu();drawW();drawS();drawTrk();drawUvb();drawShop();drawNotes();drawAge();drawSupp();setXmas(xmas);
 const LOADED=Date.now();
 /* zelf bijwerken: kijk elke 5 minuten of er een nieuwe versie online staat */
-const VERSION='2026-12-16-b';
+const VERSION='2026-12-17-a';
 async function checkUpdate(){
   if(!/^https?:/.test(location.protocol)||location.hostname.endsWith('claude.ai'))return;
   try{const r=await fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'});const t=await r.text();const m=t.match(/const VERSION='([^']+)'/);
