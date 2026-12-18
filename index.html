@@ -72,6 +72,12 @@ body.today .supp{padding:8px 14px}
 .hero{position:relative;overflow:hidden;min-height:190px;border-radius:26px;background:#221812;border:1px solid var(--line);padding:24px 30px;display:flex;align-items:center}
 .hero svg.scene{position:absolute;right:0;bottom:0;width:min(680px,70%);height:auto}
 .hero .txt{position:relative;display:grid;gap:8px;max-width:440px}
+.hungry{position:absolute;z-index:3;display:none;transform:translate(-50%,-100%);background:#FFF6E6;color:#3A2418;border-radius:18px;padding:8px 16px;font-weight:700;font-size:17px;line-height:1.25;width:max-content;max-width:280px;text-align:center;box-shadow:0 8px 20px rgba(0,0,0,.35);cursor:pointer}
+.hungry.show{display:block;animation:wob 1.8s ease-in-out infinite}
+.hungry::after{content:"";position:absolute;left:38%;bottom:-12px;border:8px solid transparent;border-top:12px solid #FFF6E6;border-bottom:0}
+.hungry small{display:block;font-weight:500;font-size:12px;color:#7A5A44;margin-top:2px}
+.hungry.happy{background:#E8F7EA;color:#1E4A2A}.hungry.happy::after{border-top-color:#E8F7EA}.hungry.happy small{color:#3E7A4E}
+@keyframes wob{0%,100%{transform:translate(-50%,-100%) rotate(-2deg)}50%{transform:translate(-50%,-108%) rotate(2deg)}}
 .hero h1{font-size:clamp(44px,6vw,60px);line-height:1.05;font-weight:700}
 .meta{display:flex;flex-wrap:wrap;align-items:center;gap:10px;color:var(--mute)}
 .clock{font-family:Fraunces,Georgia,serif;font-size:26px;color:var(--ink)}
@@ -121,6 +127,7 @@ body.night .mood{background:rgba(127,180,230,.16);color:#BFD9F2}
     <path class="eye-closed" d="M267 90c3 3 9 3 12 0" fill="none" stroke="#2A1E19" stroke-width="2.4" stroke-linecap="round"/>
     <circle cx="250" cy="93" r="1.4" fill="#8A5530"/>
     <path d="M247 100C258 105 272 105 284 101" fill="none" stroke="#8A5530" stroke-width="2" stroke-linecap="round"/>
+    <path class="tongue" d="M246 101l-9-1M237 100l-4-3M237 100l-4 3" fill="none" stroke="#E5566B" stroke-width="2.4" stroke-linecap="round" opacity="0"/>
     <circle cx="284" cy="98" r="4" fill="#E5566B" opacity=".35"/>
     <g class="xmasbits" transform="translate(2,-6)">
       <path d="M258 82C262 58 286 46 312 54 322 58 326 66 324 72 316 64 306 64 300 70 300 76 302 80 302 82Z" fill="#E04848"/>
@@ -133,6 +140,7 @@ body.night .mood{background:rgba(127,180,230,.16);color:#BFD9F2}
     <rect class="rhit" x="236" y="56" width="372" height="90" fill="transparent" role="button" aria-label="Tik op Ruby"/>
   </svg>
   <div class="top-actions"><button id="testNight" type="button">Test nacht</button><button id="toLog" type="button">Logboek</button><button id="xm" type="button" aria-pressed="true">Kerstsfeer</button><button id="walk" type="button">Laat Ruby lopen</button><button id="fs" type="button">Volledig scherm</button></div>
+  <div class="hungry" id="hungry" role="button" aria-label="Ruby heeft honger, tik als je haar gevoerd hebt"><span id="hungryT"></span><small id="hungryS">Tik hier als ze eten heeft gehad</small></div>
   <div class="txt">
     <div class="meta"><span class="clock" id="clock">--:--</span><span id="date"></span></div>
     <h1>Ruby</h1>
@@ -444,7 +452,7 @@ $('menu').addEventListener('input',e=>{const el=e.target;if(el.dataset.n){menu[+
 $('editMenu').addEventListener('click',()=>{editing=!editing;drawMenu()});
 
 /* tasks */
-const TASKS=[['voer1','Ochtend gevoerd'],['voer2','Middag gevoerd'],['groente','Verse groente'],['water','Gesproeid'],['poep','Poep opgeruimd'],['lamp','Lampen aan en gecheckt']];
+const TASKS=[['voer1','10:00 gevoerd'],['voer2','17:00 gevoerd'],['groente','Verse groente'],['water','Gesproeid'],['poep','Poep opgeruimd'],['lamp','Lampen aan en gecheckt']];
 let done=load('done',{day:today(),v:{}});
 function drawTasks(){
   if(done.day!==today()){done={day:today(),v:{}};save('done',done)}
@@ -495,9 +503,10 @@ function tick(){
   {const nt=$('nTemp');if(lastT!=null){nt.textContent='Terrarium '+lastT.toFixed(1).replace('.',',')+' °C'+(lastH!=null?' · '+Math.round(lastH)+'%':'');nt.className='ntemp'}else nt.textContent='';
    if(sensorWarn){nt.textContent=sensorWarn+(lastT!=null?' ('+lastT.toFixed(1).replace('.',',')+' °C)':'');nt.className='ntemp warn'}}
   if(typeof nightExtras==='function')nightExtras();
+  if(typeof updHungry==='function'&&Date.now()>=happyUntil)updHungry();
   const n=drawTasks();
   const x=document.body.classList.contains('xmas');
-  if(Date.now()>=moodHoldUntil)$('mood').textContent=day&&sensorWarn?sensorWarn:!day?(h<DAY_START&&h>=6?'Ruby wordt bijna wakker':x?'Ruby droomt van de kerstman. Welterusten!':'Ruby slaapt lekker. Welterusten!')
+  if(Date.now()>=moodHoldUntil)$('mood').textContent=day&&sensorWarn?sensorWarn:day&&typeof hungrySlot==='function'&&hungrySlot()?'Etenstijd! Ruby wacht op haar eten':!day?(h<DAY_START&&h>=6?'Ruby wordt bijna wakker':x?'Ruby droomt van de kerstman. Welterusten!':'Ruby slaapt lekker. Welterusten!')
     :n===TASKS.length?(x?'Alles gedaan! Ho ho ho, Ruby ligt lekker te zonnen':'Alles gedaan! Ruby ligt lekker te zonnen')
     :h<10?'Goedemorgen Ruby, tijd om op te warmen'
     :x?'Fijne feestdagen! Ruby ligt lekker te zonnen':'Ruby ligt lekker te zonnen';
@@ -640,6 +649,46 @@ function rubyTap(){
 }
 {const hit=document.querySelector('.hero .rhit');hit.addEventListener('click',rubyTap);hit.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();rubyTap()}})}
 
+/* etenstijd: 10:00 en 17:00 vraagt Ruby om eten */
+const HUNGRY=['Ik heb honger! Geef me eten!','Krekeltjes? KREKELTJES!','Mijn buikje knort...','Het is etenstijd, weet je wel?','Ik zie je kijken. Eten graag!','Ik ga hier niet weg tot ik krekels krijg','Eén krekel. Of tien. Ik ben niet moeilijk.','Hallo? Bediening?','Ik droomde net van sprinkhanen...'];
+const THANKS=['Mmm, dankjewel! Nom nom nom','Lekker! Jij bent de beste','Smakelijk eten voor mij!'];
+let happyUntil=0;
+function hungrySlot(){
+  const n=new Date(),h=n.getHours()+n.getMinutes()/60;
+  if(Date.now()<testUntil)return null;
+  if(h>=10&&h<12.5&&!done.v.voer1)return'voer1';
+  if(h>=17&&h<20&&!done.v.voer2)return'voer2';
+  return null;
+}
+function placeBubble(){
+  const b=$('hungry'),hero=document.querySelector('.hero'),sc=hero.querySelector('svg.scene');
+  const hr=hero.getBoundingClientRect(),sr=sc.getBoundingClientRect();
+  b.style.left=(sr.left-hr.left+266/640*sr.width)+'px';
+  b.style.top=Math.max(b.offsetHeight+16,sr.top-hr.top+66/164*sr.height)+'px';
+}
+function updHungry(){
+  const b=$('hungry'),slot=hungrySlot();
+  if(Date.now()<happyUntil){b.classList.add('show','happy');placeBubble();return}
+  b.classList.remove('happy');
+  if(!slot||document.body.classList.contains('night')){b.classList.remove('show');return}
+  $('hungryT').textContent=HUNGRY[Math.floor(Date.now()/8000)%HUNGRY.length];
+  $('hungryS').textContent='Tik hier als ze eten heeft gehad';
+  b.classList.add('show');placeBubble();
+  const tg=document.querySelector('.hero .tongue');
+  if(tg&&!matchMedia('(prefers-reduced-motion: reduce)').matches)tg.animate([{opacity:0},{opacity:1,offset:.2},{opacity:0,offset:.4},{opacity:1,offset:.6},{opacity:0}],{duration:900});
+}
+$('hungry').addEventListener('click',()=>{
+  const slot=hungrySlot();if(!slot)return;
+  done.v[slot]=true;save('done',done);
+  $('hungryT').textContent=THANKS[Math.floor(Math.random()*THANKS.length)];
+  $('hungryS').textContent=slot==='voer1'?'Genoteerd: 10:00 gevoerd':'Genoteerd: 17:00 gevoerd';
+  happyUntil=Date.now()+6000;updHungry();tick();
+  const head=document.querySelector('.hero .rhead');if(head)head.animate([0,-6,0,-6,0].map(y=>({transform:'translateY('+y+'px)'})),{duration:900});
+  setTimeout(updHungry,6100);
+});
+addEventListener('resize',()=>{if($('hungry').classList.contains('show'))placeBubble()});
+setInterval(updHungry,8000);setTimeout(updHungry,300);
+
 /* nachtscherm */
 let peekUntil=0,testUntil=0;
 $('testNight').addEventListener('click',()=>{testUntil=Date.now()+10000;peekUntil=0;tick();setTimeout(tick,10100);setTimeout(hop,1200)});
@@ -769,7 +818,7 @@ plan(8000);
 drawMenu();drawW();drawS();drawTrk();drawUvb();drawShop();drawNotes();drawAge();drawSupp();setXmas(xmas);
 const LOADED=Date.now();
 /* zelf bijwerken: kijk elke 5 minuten of er een nieuwe versie online staat */
-const VERSION='2026-12-17-b';
+const VERSION='2026-12-18-a';
 async function checkUpdate(){
   if(!/^https?:/.test(location.protocol)||location.hostname.endsWith('claude.ai'))return;
   try{const r=await fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'});const t=await r.text();const m=t.match(/const VERSION='([^']+)'/);
