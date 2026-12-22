@@ -616,6 +616,10 @@ $('suppLast').addEventListener('change',e=>{sup.last=e.target.value;save('supp2'
 /* Shelly-sensor via de Shelly Cloud */
 let cfg=load('shelly',{server:'',id:'',key:'',tmin:'',tmax:'',hmin:'',hmax:'',ntmin:'',ntmax:''});
 {const D={server:'https://shelly-324-eu.shelly.cloud',id:'8cbfeaa60d30'};for(const k in D)if(!cfg[k])cfg[k]=D[k];save('shelly',cfg)}
+/* instellingen uit het adres (#k=...&tmin=...): blijven bewaard in de Start URL van Fully, ook als het geheugen gewist wordt */
+{const hp=new URLSearchParams(location.hash.slice(1)),M={k:'key',s:'server',id:'id',tmin:'tmin',tmax:'tmax',hmin:'hmin',hmax:'hmax',ntmin:'ntmin',ntmax:'ntmax'};let ch=false;
+ for(const [a,k] of Object.entries(M)){const v=hp.get(a);if(v!=null&&v!==''&&cfg[k]!==v){cfg[k]=v;ch=true}}
+ if(ch)save('shelly',cfg)}
 let sensorWarn='';
 const CF={cServer:'server',cId:'id',cKey:'key',cTmin:'tmin',cTmax:'tmax',cHmin:'hmin',cHmax:'hmax',cNTmin:'ntmin',cNTmax:'ntmax'};
 for(const [el,k] of Object.entries(CF)){$(el).value=cfg[k]||'';$(el).addEventListener('change',e=>{cfg[k]=e.target.value.trim();save('shelly',cfg)})}
@@ -907,7 +911,7 @@ plan(8000);
 drawMenu();drawW();drawS();drawTrk();drawUvb();drawShop();drawNotes();drawAge();drawSupp();setXmas(xmas);
 const LOADED=Date.now();
 /* zelf bijwerken: kijk elke 5 minuten of er een nieuwe versie online staat */
-const VERSION='2026-12-22-a';
+const VERSION='2026-12-22-b';
 async function checkUpdate(){
   if(!/^https?:/.test(location.protocol)||location.hostname.endsWith('claude.ai'))return;
   try{const r=await fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'});const t=await r.text();const m=t.match(/const VERSION='([^']+)'/);
