@@ -776,6 +776,7 @@ $('bRestore').addEventListener('click',()=>{
   try{for(const [k,v] of Object.entries(obj.data))if(k.startsWith('ruby-'))localStorage.setItem(k,v);$('bConfirm').textContent='Teruggezet! De pagina herlaadt...';setTimeout(()=>location.reload(),1200)}catch(e){$('bConfirm').textContent='Terugzetten mislukt.'}
 });
 $('bText').addEventListener('input',()=>{restoreArmed=false});
+if(!/github\.io$/.test(location.hostname))$('bDl').hidden=true;
 showBStat();
 
 /* nachtscherm */
@@ -939,7 +940,7 @@ plan(8000);
 drawMenu();drawW();drawS();drawTrk();drawUvb();drawShop();drawNotes();drawAge();drawSupp();setXmas(xmas);
 const LOADED=Date.now();
 /* zelf bijwerken: kijk elke 5 minuten of er een nieuwe versie online staat */
-const VERSION='2026-12-22-c';
+const VERSION='2026-12-22-d';
 async function checkUpdate(){
   if(!/^https?:/.test(location.protocol)||location.hostname.endsWith('claude.ai'))return;
   try{const r=await fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'});const t=await r.text();const m=t.match(/const VERSION='([^']+)'/);
