@@ -248,6 +248,13 @@ body.night .mood{background:rgba(127,180,230,.16);color:#BFD9F2}
 </style>
 <section class="more">
   <div class="card" style="grid-column:1/-1">
+    <div class="head"><h2>Back-up</h2><span id="bStat" class="small"></span></div>
+    <p class="small" style="margin:0 0 10px">Alles wat je hier invult staat alleen op deze tablet. Maak af en toe een back-up: kopieer de code en stuur hem naar jezelf (bijvoorbeeld via WhatsApp of mail). Is er iets weg, plak de code dan hieronder en tik op Terugzetten.</p>
+    <div class="row" style="flex-wrap:wrap"><button type="button" id="bCopy">Kopieer back-up</button><button type="button" id="bDl">Download als bestand</button></div>
+    <label class="field" style="margin-top:12px">Back-up code<textarea id="bText" rows="3" style="font:13px/1.4 monospace;background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:10px;padding:8px 10px;width:100%;resize:vertical" placeholder="Plak hier je back-up code"></textarea></label>
+    <div class="row" style="margin-top:10px;flex-wrap:wrap"><button type="button" id="bRestore">Terugzetten</button><span id="bConfirm" class="small"></span></div>
+  </div>
+  <div class="card" style="grid-column:1/-1">
     <div class="head"><h2>Sensor koppelen (Shelly)</h2><span id="sStat" class="small"></span></div>
     <p class="small" style="margin:0 0 10px">Haal in de Shelly-app de cloudsleutel op: Instellingen › Gebruikersinstellingen › Toegang en rechten (Authorization cloud key). Daar staan de sleutel en het serveradres. Het apparaat-ID staat bij de sensor onder Device information. Alles blijft alleen op deze tablet bewaard.</p>
     <div class="grid2">
@@ -750,6 +757,27 @@ $('sandDate').addEventListener('change',e=>{sand.d=e.target.value;save('sand',sa
 $('sandMonths').addEventListener('input',e=>{const v=parseInt(e.target.value,10);if(v>0){sand.m=v;save('sand',sand);drawSand()}});
 drawSand();setInterval(drawSand,600000);
 
+/* back-up en terugzetten */
+function backupCode(){const o={};for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k&&k.startsWith('ruby-')&&k!=='ruby-lastBackup')o[k]=localStorage.getItem(k)}
+  return 'RUBY1:'+btoa(unescape(encodeURIComponent(JSON.stringify({v:1,at:new Date().toISOString(),data:o}))))}
+function markBackup(){try{localStorage.setItem('ruby-lastBackup',String(Date.now()))}catch(e){}showBStat()}
+function showBStat(){let t=0;try{t=+localStorage.getItem('ruby-lastBackup')||0}catch(e){}
+  if(!t){$('bStat').textContent='Nog geen back-up gemaakt';$('bStat').className='alert';return}
+  const d=Math.floor((Date.now()-t)/864e5);$('bStat').textContent='Laatste back-up: '+(d===0?'vandaag':d+(d===1?' dag':' dagen')+' geleden');$('bStat').className=d>14?'alert':'ok'}
+$('bCopy').addEventListener('click',async()=>{const c=backupCode();$('bText').value=c;
+  try{await navigator.clipboard.writeText(c);$('bConfirm').textContent='Gekopieerd! Plak de code nu in een berichtje aan jezelf.'}catch(e){$('bText').focus();$('bText').select();$('bConfirm').textContent='Kopiëren lukte niet automatisch: de code staat hierboven, houd erop gedrukt en kies Kopiëren.'}
+  markBackup()});
+$('bDl').addEventListener('click',()=>{try{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([backupCode()],{type:'text/plain'}));a.download='ruby-backup-'+today()+'.txt';document.body.appendChild(a);a.click();a.remove();markBackup();$('bConfirm').textContent='Bestand gedownload (map Download).'}catch(e){$('bConfirm').textContent='Downloaden lukt hier niet, gebruik Kopieer back-up.'}});
+let restoreArmed=false;
+$('bRestore').addEventListener('click',()=>{
+  const raw=$('bText').value.trim();
+  let obj;try{if(!raw.startsWith('RUBY1:'))throw 0;obj=JSON.parse(decodeURIComponent(escape(atob(raw.slice(6)))))}catch(e){$('bConfirm').textContent='Dit is geen geldige back-up code.';restoreArmed=false;return}
+  if(!restoreArmed){restoreArmed=true;$('bConfirm').textContent='Back-up van '+new Date(obj.at).toLocaleString('nl-BE',{day:'numeric',month:'long',hour:'2-digit',minute:'2-digit'})+' gevonden. Tik nog een keer op Terugzetten om hem te gebruiken.';return}
+  try{for(const [k,v] of Object.entries(obj.data))if(k.startsWith('ruby-'))localStorage.setItem(k,v);$('bConfirm').textContent='Teruggezet! De pagina herlaadt...';setTimeout(()=>location.reload(),1200)}catch(e){$('bConfirm').textContent='Terugzetten mislukt.'}
+});
+$('bText').addEventListener('input',()=>{restoreArmed=false});
+showBStat();
+
 /* nachtscherm */
 var peekUntil=0,testUntil=0;
 $('testNight').addEventListener('click',()=>{testUntil=Date.now()+10000;peekUntil=0;tick();setTimeout(tick,10100);setTimeout(hop,1200)});
@@ -911,7 +939,7 @@ plan(8000);
 drawMenu();drawW();drawS();drawTrk();drawUvb();drawShop();drawNotes();drawAge();drawSupp();setXmas(xmas);
 const LOADED=Date.now();
 /* zelf bijwerken: kijk elke 5 minuten of er een nieuwe versie online staat */
-const VERSION='2026-12-22-b';
+const VERSION='2026-12-22-c';
 async function checkUpdate(){
   if(!/^https?:/.test(location.protocol)||location.hostname.endsWith('claude.ai'))return;
   try{const r=await fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'});const t=await r.text();const m=t.match(/const VERSION='([^']+)'/);
