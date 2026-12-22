@@ -648,14 +648,24 @@ async function pull(manual){
     const ds=j.data.device_status||{};
     const t=ds['temperature:0']?.tC??ds.tmp?.tC??null,h=ds['humidity:0']?.rh??ds.hum?.value??null;
     if(t==null&&h==null)throw new Error('geen meting gevonden');
-    showSensor(t,h,ds.sys?.unixtime||ds.unixtime);
+    const when=ds.sys?.unixtime||ds.unixtime||Math.floor(Date.now()/1000);
+    showSensor(t,h,when);save('lastReading',{t,h,when});fails=0;
     $('sStat').textContent='Verbonden';$('sStat').className='ok';
   }catch(e){
+    fails++;
     $('sStat').textContent='Geen verbinding: '+(e.message||e);$('sStat').className='alert';
-    if(manual){$('tMsg').textContent='Kon sensor niet bereiken';$('hMsg').textContent='Kon sensor niet bereiken'}
+    if(lastT==null&&!manual){$('tMsg').textContent='Even geduld, verbinden...';$('hMsg').textContent='Even geduld, verbinden...'}
+    if(manual&&lastT==null){$('tMsg').textContent='Kon sensor niet bereiken';$('hMsg').textContent='Kon sensor niet bereiken'}
+    if(fails<6)setTimeout(pull,10000*fails);
   }
   tick();
 }
+let fails=0;
+/* laatste meting meteen tonen na herladen, zodat er nooit 'niet gekoppeld' staat */
+{const lr=load('lastReading',null);if(lr&&cfg.key)try{showSensor(lr.t,lr.h,lr.when)}catch(e){}}
+if(cfg.key&&lastT==null){$('tMsg').textContent='Even geduld, verbinden...';$('hMsg').textContent='Even geduld, verbinden...'}
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)pull()});
+addEventListener('online',()=>setTimeout(pull,3000));
 $('cTest').addEventListener('click',()=>{for(const [el,k] of Object.entries(CF))cfg[k]=$(el).value.trim();save('shelly',cfg);pull(true)});
 pull();setInterval(pull,60000);
 
@@ -737,7 +747,7 @@ $('sandMonths').addEventListener('input',e=>{const v=parseInt(e.target.value,10)
 drawSand();setInterval(drawSand,600000);
 
 /* nachtscherm */
-let peekUntil=0,testUntil=0;
+var peekUntil=0,testUntil=0;
 $('testNight').addEventListener('click',()=>{testUntil=Date.now()+10000;peekUntil=0;tick();setTimeout(tick,10100);setTimeout(hop,1200)});
 /* krekeltje dat 's nachts voorbij huppelt */
 let hopping=false;
@@ -897,7 +907,7 @@ plan(8000);
 drawMenu();drawW();drawS();drawTrk();drawUvb();drawShop();drawNotes();drawAge();drawSupp();setXmas(xmas);
 const LOADED=Date.now();
 /* zelf bijwerken: kijk elke 5 minuten of er een nieuwe versie online staat */
-const VERSION='2026-12-19-b';
+const VERSION='2026-12-22-a';
 async function checkUpdate(){
   if(!/^https?:/.test(location.protocol)||location.hostname.endsWith('claude.ai'))return;
   try{const r=await fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'});const t=await r.text();const m=t.match(/const VERSION='([^']+)'/);
