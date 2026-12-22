@@ -886,7 +886,10 @@ for(let i=0;i<9;i++){const f=document.createElement('div');f.className='fly';f.s
 function nightExtras(){
   const tm=addDays(today(),1),due=sup.last?addDays(sup.last,EVERY):(sup.start||today());
   const next=new Date().getHours()<DAY_START?today():tm;
-  $('nTomorrow').textContent=(due<=next?(next===today()?'Vandaag':'Morgen')+': supplementdag, '+SUP[sup.next]:(next===today()?'Straks':'Morgen')+': lampen aan om 08:00');
+  const word=next===today()?'Vandaag':'Morgen',items=[];
+  if(due<=next)items.push('supplementdag ('+SUP[sup.next]+')');
+  if(typeof sand!=='undefined'&&sand.d&&addMonths(sand.d,sand.m)<=next)items.push('zand verversen');
+  $('nTomorrow').textContent=items.length?word+': '+items.join(' en '):word+' om 10:00: ontbijt voor Ruby';
 }
 $('night').addEventListener('click',()=>{peekUntil=Date.now()+60000;tick();setTimeout(tick,60500)});
 
@@ -940,7 +943,7 @@ plan(8000);
 drawMenu();drawW();drawS();drawTrk();drawUvb();drawShop();drawNotes();drawAge();drawSupp();setXmas(xmas);
 const LOADED=Date.now();
 /* zelf bijwerken: kijk elke 5 minuten of er een nieuwe versie online staat */
-const VERSION='2026-12-22-d';
+const VERSION='2026-12-22-e';
 async function checkUpdate(){
   if(!/^https?:/.test(location.protocol)||location.hostname.endsWith('claude.ai'))return;
   try{const r=await fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'});const t=await r.text();const m=t.match(/const VERSION='([^']+)'/);
