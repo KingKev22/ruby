@@ -376,10 +376,10 @@ body.sleep #night{display:block}
 #night .mlabel{position:absolute;top:calc(7% + min(22vh,190px) + 10px);right:calc(9% + min(22vh,190px) / 2);transform:translateX(50%);white-space:nowrap;font-size:13px;color:#6F819C}
 #night .star{position:absolute;width:140px;height:2px;background:linear-gradient(90deg,rgba(255,255,255,0),#fff);border-radius:2px;opacity:0}
 #night .fly{position:absolute;width:6px;height:6px;border-radius:50%;background:#F3E98A;box-shadow:0 0 10px 4px rgba(243,233,138,.45)}
-#night .owl{position:absolute;left:0;top:44%;width:min(260px,26vw);height:auto;cursor:pointer;z-index:3}
+#night .owl{position:absolute;left:0;top:52%;width:min(260px,26vw);height:auto;cursor:pointer;z-index:3}
 #night .ohead{transform-box:view-box;transform-origin:122px 62px}
 #night .opupils{transform-box:view-box;transition:transform .25s}
-#night .obub{position:absolute;z-index:4;left:calc(min(260px,26vw) * .62);top:calc(44% + 34px);transform:translateY(-100%);background:#1C2638;color:#C9D6EA;border:1px solid #33435E;border-radius:14px;padding:6px 12px;font-family:Fraunces,Georgia,serif;font-size:17px;max-width:260px;opacity:0;transition:opacity .6s;pointer-events:none}
+#night .obub{position:absolute;z-index:4;left:calc(min(260px,26vw) * .62);top:calc(52% + 34px);transform:translateY(-100%);background:#1C2638;color:#C9D6EA;border:1px solid #33435E;border-radius:14px;padding:6px 12px;font-family:Fraunces,Georgia,serif;font-size:17px;max-width:260px;opacity:0;transition:opacity .6s;pointer-events:none}
 #night .obub.on{opacity:1}
 #night .lid{transform-box:fill-box;transform-origin:center top;transform:scaleY(0);animation:blink 6s infinite}
 @keyframes blink{0%,92%,100%{transform:scaleY(0)}95%{transform:scaleY(1)}}
@@ -389,6 +389,12 @@ body.sleep #night{display:block}
 #night .ntemp{position:absolute;left:3%;bottom:2%;font-size:14px;color:#6F819C}
 #night .ntemp.warn{color:#E9C46A;font-weight:600}
 #night .tomorrow{color:#7F93B0;margin-top:4px}
+#night .nstats{display:flex;gap:14px;margin-top:14px;flex-wrap:wrap}
+#night .nst{display:flex;align-items:center;gap:10px;padding:10px 18px;border-radius:20px;background:rgba(28,38,56,.55);border:1px solid #22304A;color:#9FB2CC}
+#night .nst b{font-family:Fredoka,Nunito,system-ui,sans-serif;font-weight:600;font-size:clamp(30px,6vh,48px);line-height:1;color:#C3D0E3}
+#night .nst span{font-size:18px;color:#7F93B0}
+#night .nst.warn{border-color:#8A6D2A;color:#E9C46A}#night .nst.warn b{color:#F2D58A}
+#night .nwhen{font-size:13px;color:#56657C;margin-top:6px}
 body.deep #night>*:not(.stars){opacity:.5}
 body.deep #night .scene{opacity:.35}
 #night .hint{position:absolute;bottom:2%;right:3%;font-size:13px;color:#56657C}
@@ -424,6 +430,11 @@ body.deep #night .scene{opacity:.35}
     <div class="ntitle">Ruby slaapt, welterusten</div>
     <div id="nInfo"></div>
     <div class="tomorrow" id="nTomorrow"></div>
+    <div class="nstats" id="nStats">
+      <div class="nst"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M14 14.8V4a2 2 0 0 0-4 0v10.8a4 4 0 1 0 4 0z"/><path d="M12 16v-6"/></svg><b id="nT">–</b><span>°C</span></div>
+      <div class="nst"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M12 3s6 7 6 11a6 6 0 0 1-12 0c0-4 6-11 6-11z"/></svg><b id="nH">–</b><span>%</span></div>
+    </div>
+    <div class="nwhen" id="nWhen"></div>
   </div>
   <div class="hint">Tik om het dashboard even te zien</div>
   <svg id="cricket" viewBox="0 0 80 50" aria-hidden="true">
@@ -575,8 +586,12 @@ function tick(){
   $('phase').textContent=(day?'Lampen uit over ':'Lampen aan over ')+(hh?hh+' u ':'')+mm+' min';
   $('nInfo').textContent='Lampen aan om 08:00 · nog '+(hh?hh+' u ':'')+mm+' min';
   document.body.classList.toggle('deep',now.getHours()<6&&!day);
-  {const nt=$('nTemp');if(lastT!=null){nt.textContent='Terrarium '+lastT.toFixed(1).replace('.',',')+' °C'+(lastH!=null?' · '+Math.round(lastH)+'%':'');nt.className='ntemp'}else nt.textContent='';
-   if(sensorWarn){nt.textContent=sensorWarn+(lastT!=null?' ('+lastT.toFixed(1).replace('.',',')+' °C)':'');nt.className='ntemp warn'}}
+  {const nt=$('nTemp');nt.textContent=sensorWarn||'';nt.className=sensorWarn?'ntemp warn':'ntemp';
+   $('nStats').hidden=lastT==null&&lastH==null;
+   $('nT').textContent=lastT!=null?lastT.toFixed(1).replace('.',','):'–';$('nH').textContent=lastH!=null?Math.round(lastH):'–';
+   const tw=/koud|warm|fris/i.test(sensorWarn),hw=/vochtig|droog/i.test(sensorWarn);
+   $('nT').parentNode.classList.toggle('warn',tw);$('nH').parentNode.classList.toggle('warn',hw);
+   $('nWhen').textContent=lastWhen?'Terrarium · gemeten om '+new Date(lastWhen*1000).toLocaleTimeString('nl-BE',{hour:'2-digit',minute:'2-digit'}):''}
   if(typeof nightExtras==='function')nightExtras();
   if(typeof updHungry==='function'&&Date.now()>=happyUntil)updHungry();
   const n=drawTasks();
@@ -673,9 +688,9 @@ for(const [el,k] of Object.entries(CF)){$(el).value=cfg[k]||'';$(el).addEventLis
 const num=v=>v===''||v==null?null:parseFloat(String(v).replace(',','.'));
 function ringSet(el,txt,pct,color){el.textContent=txt;el.style.border='none';el.style.color='var(--ink)';el.style.background='radial-gradient(var(--card) 57%,transparent 58%),conic-gradient('+color+' '+Math.max(2,Math.min(100,pct))+'%,var(--card2) 0)'}
 function judge(v,mn,mx,ok,lo,hi){mn=num(mn);mx=num(mx);if(mn==null||mx==null)return['Stel je grenzen in (Logboek)','var(--amber)',0];if(v<mn)return[lo,'#2F7FCF',-1];if(v>mx)return[hi,'#D2424F',1];return[ok,'var(--green)',0]}
-let lastT=null,lastH=null;
+let lastT=null,lastH=null,lastWhen=null;
 function showSensor(t,h,when){
-  lastT=t;lastH=h;
+  lastT=t;lastH=h;lastWhen=when||null;
   sensorWarn='';
   const hr=new Date().getHours(),isDay=hr>=DAY_START&&hr<DAY_END&&Date.now()>(typeof testUntil==='number'?testUntil:0);
   if(t!=null){const [m,c,d]=isDay?judge(t,cfg.tmin,cfg.tmax,'Prima temperatuur! Ze geniet ervan','Te koud, check de lamp','Te warm, check de lamp')
@@ -983,7 +998,7 @@ plan(8000);
 drawMenu();drawW();drawS();drawTrk();drawUvb();drawShop();drawNotes();drawAge();drawSupp();setXmas(xmas);
 const LOADED=Date.now();
 /* zelf bijwerken: kijk elke 5 minuten of er een nieuwe versie online staat */
-const VERSION='2026-12-27-a';
+const VERSION='2026-12-27-b';
 async function checkUpdate(){
   if(!/^https?:/.test(location.protocol)||location.hostname.endsWith('claude.ai'))return;
   try{const r=await fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'});const t=await r.text();const m=t.match(/const VERSION='([^']+)'/);
