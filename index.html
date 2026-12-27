@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Ruby terrarium</title>
 <meta name="claude:search" content="Een tabletdashboard voor een terrarium met een baardagaam. Toont klok, dag- en nachtritme, plekken voor temperatuur en luchtvochtigheid, een voermenu, een dagelijkse checklist, logboeken voor gewicht, vervelling en verzorging, een UVB-lampteller, een supplementenherinnering, boodschappenlijst en dagboek. Warm woestijnontwerp met een getekende hagedis op een steen.">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Inter:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Fredoka:wght@500;600&family=Nunito:wght@400;600;700&display=swap">
 <style>
 :root{color-scheme:dark;--bg:#120D0B;--card:#1C1512;--card2:#261C17;--line:#3D2C24;--ink:#F6EEE6;--mute:#CDBBAA;--amber:#F2A65A;--ruby:#E5566B;--green:#8FD19E;--blue:#7FB4E6}
 *{box-sizing:border-box;min-width:0}
@@ -320,7 +320,7 @@ body.night .mood{background:rgba(127,180,230,.16);color:#BFD9F2}
     <p class="small" style="margin:10px 0 0">Haar leeftijd telt vanzelf verder.</p>
   </div>
 </section>
-<p class="small" style="text-align:center;margin:0">Alles wat je hier invult blijft op deze tablet bewaard. De temperatuur en luchtvochtigheid verschijnen zodra de sensor gekoppeld is.</p>
+<p class="small" style="text-align:center;margin:0">Alles wat je hier invult blijft op deze tablet bewaard. De temperatuur en luchtvochtigheid worden elke minuut opgehaald bij de Shelly-sensor.</p>
 </div>
 <style>
 #crawler{position:fixed;left:0;top:0;width:220px;height:100px;z-index:50;pointer-events:none;display:none;filter:drop-shadow(0 10px 8px rgba(0,0,0,.45))}
@@ -462,6 +462,46 @@ body.deep #night .scene{opacity:.35}
 </div>
 </main>
 
+<style id="fresh">
+/* frisse lichte dagstijl (het nachtscherm blijft donker) */
+:root{color-scheme:light;--bg:#F5F0E9;--card:#FFFFFF;--card2:#F5EDE3;--line:#E8DCCD;--ink:#2B1D14;--mute:#6F5B4C;--amber:#D9781F;--ruby:#D2424F;--green:#23875A;--blue:#2F7FCF}
+body.xmas{--bg:#F1F3EE;--card:#FFFFFF;--card2:#EDF3EC;--line:#D8E4D8;--mute:#56685A;--amber:#B8860B;--ruby:#C8323A}
+body{font-family:Nunito,system-ui,sans-serif}
+h1,h2,.num,.clock,#night .nclock,#night .ntitle{font-family:Fredoka,Nunito,system-ui,sans-serif;font-weight:600;letter-spacing:0}
+.card,body.xmas .card{border:0;border-radius:26px;box-shadow:0 1px 2px rgba(60,40,20,.05),0 10px 28px rgba(60,40,20,.07)}
+button{border:0;border-radius:999px;background:var(--card2);color:var(--ink);font-weight:700}
+button:hover{filter:brightness(.97)}
+input,textarea{background:#FBF8F4!important;border:1px solid var(--line)!important;border-radius:12px!important;color:var(--ink)!important}
+.hero,body.xmas .hero{background:#CFE6EE;border:0;box-shadow:0 10px 28px rgba(40,70,90,.12)}
+body.xmas .hero{background:#D7EBF1}
+.hero path[fill="#3E2A21"]{fill:#E6CDA6}
+.hero path[fill="#6B4A3A"]{fill:#B48563}
+.hero path[stroke="#86604C"]{stroke:#CDA27E}
+.hero .meta{color:var(--mute)}.clock{color:var(--ink)}
+.mood,body.night .mood{background:#FFFFFFB3;color:#8A4A10;box-shadow:0 2px 8px rgba(0,0,0,.06)}
+body.xmas .mood{color:#2B5E3B}
+.top-actions button{background:#FFFFFFCC;color:var(--ink);box-shadow:0 2px 8px rgba(0,0,0,.06)}
+.lights path{stroke:#4A6B58}
+.ring{color:var(--ink)}
+.task{background:var(--card2);border:2px solid transparent}
+.task .dot{border-color:#C9B6A2}
+.task[aria-pressed=true]{background:#E2F3E9;border-color:var(--green)}
+.task[aria-pressed=true] .dot{background:var(--green);border-color:var(--green)}
+.task[aria-pressed=true] .dot svg{stroke:#fff}
+.bar i{background:var(--green)}
+.menu li,.trk .it,.list li{background:var(--card2)}
+.alert{color:#C2303F}.ok{color:var(--green)}.wait{color:var(--amber)}
+.supp{background:#FDE8EA;border:2px solid var(--ruby);color:var(--ink)}
+.supp .small{color:#6B4A45!important}
+.supp.sand{background:#FFF2D2;border-color:#D9A320}
+.supp.sand button{color:#2B1D14}
+.hungry{box-shadow:0 8px 22px rgba(40,60,80,.22)}
+.logbar h2{color:var(--ink)}
+.uvbar{background:var(--card2)}
+.ring{font-family:Fredoka,Nunito,system-ui,sans-serif;font-weight:600}
+.gauge .ring[style*="5A3530"]{border-color:#EBC3B4!important}
+.trk .it button,.menu li button{background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.06)}
+</style>
 <script>
 {
 const DAY_START=8, DAY_END=20;
@@ -632,14 +672,14 @@ const CF={cServer:'server',cId:'id',cKey:'key',cTmin:'tmin',cTmax:'tmax',cHmin:'
 for(const [el,k] of Object.entries(CF)){$(el).value=cfg[k]||'';$(el).addEventListener('change',e=>{cfg[k]=e.target.value.trim();save('shelly',cfg)})}
 const num=v=>v===''||v==null?null:parseFloat(String(v).replace(',','.'));
 function ringSet(el,txt,pct,color){el.textContent=txt;el.style.border='none';el.style.color='var(--ink)';el.style.background='radial-gradient(var(--card) 57%,transparent 58%),conic-gradient('+color+' '+Math.max(2,Math.min(100,pct))+'%,var(--card2) 0)'}
-function judge(v,mn,mx,ok,lo,hi){mn=num(mn);mx=num(mx);if(mn==null||mx==null)return['Stel je grenzen in (Logboek)','var(--amber)',0];if(v<mn)return[lo,'#7FB4E6',-1];if(v>mx)return[hi,'#FF8A8A',1];return[ok,'var(--green)',0]}
+function judge(v,mn,mx,ok,lo,hi){mn=num(mn);mx=num(mx);if(mn==null||mx==null)return['Stel je grenzen in (Logboek)','var(--amber)',0];if(v<mn)return[lo,'#2F7FCF',-1];if(v>mx)return[hi,'#D2424F',1];return[ok,'var(--green)',0]}
 let lastT=null,lastH=null;
 function showSensor(t,h,when){
   lastT=t;lastH=h;
   sensorWarn='';
   const hr=new Date().getHours(),isDay=hr>=DAY_START&&hr<DAY_END&&Date.now()>(typeof testUntil==='number'?testUntil:0);
   if(t!=null){const [m,c,d]=isDay?judge(t,cfg.tmin,cfg.tmax,'Prima temperatuur! Ze geniet ervan','Te koud, check de lamp','Te warm, check de lamp')
-      :(num(cfg.ntmin)==null&&num(cfg.ntmax)==null?['Nacht: lampen uit, het koelt af','#9FB2CC',0]
+      :(num(cfg.ntmin)==null&&num(cfg.ntmax)==null?['Nacht: lampen uit, het koelt af','#5E7088',0]
       :judge(t,cfg.ntmin==''?-99:cfg.ntmin,cfg.ntmax==''?99:cfg.ntmax,'Lekker koel, prima voor de nacht','Te koud voor de nacht','Te warm voor de nacht'));
     ringSet($('tRing'),t.toFixed(1).replace('.',',')+'°',(t-15)/25*100,c==='var(--green)'?'var(--amber)':c);$('tMsg').textContent=m;$('tMsg').style.color=c;$('tMsg').className='';
     if(d<0)sensorWarn='Brrr, het is te fris voor Ruby';if(d>0)sensorWarn='Oei, het wordt te warm voor Ruby'}
@@ -907,7 +947,7 @@ const snow=$('snow'),ctx=snow.getContext('2d');let flakes=[],snowOn=false;
 function sizeSnow(){snow.width=innerWidth;snow.height=innerHeight;flakes=Array.from({length:Math.round(innerWidth/18)},()=>({x:Math.random()*innerWidth,y:Math.random()*innerHeight,r:1+Math.random()*2.6,s:.3+Math.random()*.8,w:Math.random()*6}))}
 function snowFrame(){
   if(!snowOn)return;
-  ctx.clearRect(0,0,snow.width,snow.height);ctx.fillStyle='rgba(255,255,255,.8)';
+  ctx.clearRect(0,0,snow.width,snow.height);ctx.fillStyle=document.body.classList.contains('sleep')?'rgba(255,255,255,.8)':'rgba(150,185,205,.75)';
   for(const f of flakes){f.y+=f.s;f.w+=.01;f.x+=Math.sin(f.w)*.4;if(f.y>snow.height+5){f.y=-5;f.x=Math.random()*snow.width}ctx.beginPath();ctx.arc(f.x,f.y,f.r,0,7);ctx.fill()}
   requestAnimationFrame(snowFrame);
 }
@@ -943,7 +983,7 @@ plan(8000);
 drawMenu();drawW();drawS();drawTrk();drawUvb();drawShop();drawNotes();drawAge();drawSupp();setXmas(xmas);
 const LOADED=Date.now();
 /* zelf bijwerken: kijk elke 5 minuten of er een nieuwe versie online staat */
-const VERSION='2026-12-22-e';
+const VERSION='2026-12-27-a';
 async function checkUpdate(){
   if(!/^https?:/.test(location.protocol)||location.hostname.endsWith('claude.ai'))return;
   try{const r=await fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'});const t=await r.text();const m=t.match(/const VERSION='([^']+)'/);
